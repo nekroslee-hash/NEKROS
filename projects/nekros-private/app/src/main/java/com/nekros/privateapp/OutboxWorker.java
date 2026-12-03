@@ -1,0 +1,46 @@
+package com.nekros.privateapp;
+
+import android.content.Context;
+import androidx.annotation.NonNull;
+import androidx.work.Constraints;
+import androidx.work.NetworkType;
+import androidx.work.OneTimeWorkRequest;
+import androidx.work.WorkManager;
+import androidx.work.Worker;
+import androidx.work.WorkerParameters;
+import androidx.work.ExistingWorkPolicy;
+import java.io.File;
+import java.net.InetSocketAddress;
+import java.net.Socket;
+import java.util.List;
+
+public final class OutboxWorker extends Worker {
+    public OutboxWorker(@NonNull Context context,@NonNull WorkerParameters params){super(context,params);}
+    @NonNull @Override public Result doWork(){
+        LocalStore db=new LocalStore(getApplicationContext());
+        try{
+            while(true){
+                List<LocalStore.Outgoing> pending=db.getPendingOutgoing();
+                if(pending.isEmpty())return Result.success();
+                for(LocalStore.Outgoing item:pending){
+                    try(Socket socket=new Socket()){
+                        socket.connect(new InetSocketAddress(item.ip,47821),5000);
+                        socket.setSoTimeout(120000);
+                        if(item.attachment!=null&&!item.attachment.isEmpty()){
+                            File file=new File(item.attachment);if(!file.exists())throw new java.io.IOException("فایل صف ارسال پیدا نشد");
+                            TransferProtocol.sendFile(socket.getOutputStream(),item.displayName,file,item.fileName);
+                        }else{
+                            TransferProtocol.sendMessage(socket.getOutputStream(),item.displayName,item.body);
+                        }
+                        db.markOutgoingSent(item.id);
+                    }catch(Exception e){return Result.retry();}
+                }
+            }
+        }finally{db.close();}
+    }
+    public static void schedule(Context context){
+        Constraints constraints=new Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build();
+        OneTimeWorkRequest request=new OneTimeWorkRequest.Builder(OutboxWorker.class).setConstraints(constraints).build();
+        WorkManager.getInstance(context.getApplicationContext()).enqueueUniqueWork("nekros-private-outbox",ExistingWorkPolicy.KEEP,request);
+    }
+}
