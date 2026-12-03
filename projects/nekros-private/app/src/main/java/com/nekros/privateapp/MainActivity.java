@@ -344,7 +344,7 @@ public class MainActivity extends Activity implements LanTransport.Listener, Blu
         if(req==REQUEST_BT_ENABLE&&res==RESULT_OK){enableBluetoothReceive();return;}
         if(req==REQUEST_BT_ENABLE_SEND&&res==RESULT_OK){bluetoothConnect();return;}
         if(req==PICK_PROFILE&&res==RESULT_OK&&data!=null&&data.getData()!=null){
-            try{File dest=new File(getFilesDir(),"my_profile.png");try(InputStream in=getContentResolver().openInputStream(data.getData());OutputStream out=new FileOutputStream(dest)){byte[] b=new byte[8192];int n;while((n=in.read(b))!=-1)out.write(b,0,n);}db.setSetting("profile_photo_path",dest.getAbsolutePath());settings();Toast.makeText(this,"عکس پروفایل ذخیره و اعمال شد",Toast.LENGTH_SHORT).show();}
+            try{File dest=new File(getFilesDir(),"my_profile.png");try(InputStream in=getContentResolver().openInputStream(data.getData());OutputStream out=new FileOutputStream(dest)){byte[] b=new byte[8192];int n;while((n=in.read(b))!=-1)out.write(b,0,n);}db.setSetting("profile_photo_path",dest.getAbsolutePath());home();Toast.makeText(this,"عکس پروفایل ذخیره و اعمال شد",Toast.LENGTH_SHORT).show();}
             catch(Exception e){Toast.makeText(this,"ذخیره عکس پروفایل ناموفق بود",Toast.LENGTH_LONG).show();}return;
         }
         if(req==PICK_AVATAR&&res==RESULT_OK&&data!=null&&data.getData()!=null){
