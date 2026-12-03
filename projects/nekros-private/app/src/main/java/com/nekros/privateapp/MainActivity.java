@@ -40,7 +40,7 @@ public class MainActivity extends Activity implements LanTransport.Listener, Blu
         root=new LinearLayout(this);root.setOrientation(1);root.setPadding(dp(12),dp(10),dp(12),dp(8));root.setBackgroundColor(Color.rgb(11,18,25));
         LinearLayout top=new LinearLayout(this);top.setGravity(Gravity.CENTER_VERTICAL);
         ImageView logo=new ImageView(this);String logoPath=db.getSetting("app_logo_path","");
-        if(!logoPath.isEmpty()&&new File(logoPath).exists())logo.setImageBitmap(BitmapFactory.decodeFile(logoPath));else logo.setImageResource(android.R.drawable.sym_def_app_icon);
+        applyAppLogo(logo);
         logo.setScaleType(ImageView.ScaleType.CENTER_CROP);logo.setBackground(shape(Color.rgb(34,46,56),Color.rgb(34,46,56)));top.addView(logo,lp(dp(42),dp(42)));
         LinearLayout brand=new LinearLayout(this);brand.setOrientation(1);brand.setPadding(dp(10),0,0,0);
         brand.addView(text(db.getSetting("app_title","NEKROS PRIVATE"),18,Color.WHITE,true));
@@ -55,7 +55,7 @@ public class MainActivity extends Activity implements LanTransport.Listener, Blu
         chatId=-1;inSettings=false;
         root=new LinearLayout(this);root.setOrientation(1);root.setPadding(0,0,0,0);root.setBackgroundColor(Color.rgb(29,30,34));
         LinearLayout appbar=new LinearLayout(this);appbar.setGravity(Gravity.CENTER_VERTICAL);appbar.setPadding(dp(16),dp(8),dp(12),dp(8));
-        ImageView brandLogo=new ImageView(this);String brandPath=db.getSetting("app_logo_path","");if(!brandPath.isEmpty()&&new File(brandPath).exists())brandLogo.setImageBitmap(BitmapFactory.decodeFile(brandPath));else brandLogo.setImageResource(android.R.drawable.sym_def_app_icon);brandLogo.setScaleType(ImageView.ScaleType.CENTER_CROP);appbar.addView(brandLogo,lp(dp(44),dp(44)));brandLogo.setOnClickListener(v->settings());
+        ImageView brandLogo=new ImageView(this);String brandPath=db.getSetting("app_logo_path","");applyAppLogo(brandLogo);brandLogo.setScaleType(ImageView.ScaleType.CENTER_CROP);appbar.addView(brandLogo,lp(dp(44),dp(44)));brandLogo.setOnClickListener(v->settings());
         TextView title=text(db.getSetting("app_title","NEKROS PRIVATE"),20,Color.WHITE,true);appbar.addView(title,new LinearLayout.LayoutParams(0,dp(48),1));title.setOnClickListener(v->settings());
         TextView connect=text("⇄",30,Color.rgb(0,160,245),true);connect.setGravity(Gravity.CENTER);appbar.addView(connect,lp(dp(48),dp(48)));connect.setOnClickListener(v->connectNearby());
         TextView menu=text("⋮",30,Color.WHITE,true);menu.setGravity(Gravity.CENTER);appbar.addView(menu,lp(dp(40),dp(48)));menu.setOnClickListener(v->showMainMenu());
@@ -377,9 +377,25 @@ public class MainActivity extends Activity implements LanTransport.Listener, Blu
         if(recorder!=null){try{recorder.stop();recorder.release();}catch(Exception ignored){}recorder=null;if(voiceFile!=null&&voiceFile.exists()){sendFileToSavedPeer(voiceFile,voiceFile.getName());}return;}
         try{File voiceDir=new File(getFilesDir(),"outgoing_voice");if(!voiceDir.exists())voiceDir.mkdirs();voiceFile=new File(voiceDir,"voice_"+System.currentTimeMillis()+".m4a");recorder=new MediaRecorder();recorder.setAudioSource(MediaRecorder.AudioSource.MIC);recorder.setOutputFormat(MediaRecorder.OutputFormat.MPEG_4);recorder.setAudioEncoder(MediaRecorder.AudioEncoder.AAC);recorder.setOutputFile(voiceFile.getAbsolutePath());recorder.prepare();recorder.start();Toast.makeText(this,"ضبط فعال است؛ دوباره دکمه را بزن تا ذخیره شود.",Toast.LENGTH_LONG).show();}catch(Exception e){Toast.makeText(this,"ضبط صدا شروع نشد.",0).show();recorder=null;}
     }
+
+    private void applyAppLogo(ImageView view){
+        String path=db.getSetting("app_logo_path","");
+        if(!path.isEmpty()&&new File(path).exists()){view.setImageBitmap(BitmapFactory.decodeFile(path));return;}
+        String icon=db.getSetting("app_logo_builtin","ic_menu_compass");
+        int res=getResources().getIdentifier(icon,"drawable","android");
+        view.setImageResource(res==0?android.R.drawable.sym_def_app_icon:res);
+    }
+    private void chooseBuiltInLogo(){
+        String[] labels={"ماشین‌حساب","رادیو","قطب‌نما","دوربین","ابزارها","تقویم","جستجو","پوشه"};
+        String[] icons={"ic_menu_agenda","ic_lock_silent_mode_off","ic_menu_compass","ic_menu_camera","ic_menu_manage","ic_menu_my_calendar","ic_menu_search","ic_menu_gallery"};
+        new AlertDialog.Builder(this).setTitle("انتخاب لوگوی برنامه").setItems(labels,(d,which)->{
+            db.setSetting("app_logo_builtin",icons[which]);db.setSetting("app_logo_path","");
+            settings();
+        }).show();
+    }
     private void settings(){inSettings=true;frame("تنظیمات و شخصی‌سازی");EditText title=field("نام برنامه");title.setText(db.getSetting("app_title","NEKROS PRIVATE"));body.addView(title,lp(-1,dp(48)));button(body,"ذخیره نام برنامه",()->{db.setSetting("app_title",title.getText().toString().trim().isEmpty()?"NEKROS PRIVATE":title.getText().toString().trim());settings();});
         EditText name=field("نامی که مخاطبان از تو می‌بینند");name.setText(db.getSetting("display_name","مصطفی"));body.addView(name,lp(-1,dp(48)));button(body,"ذخیره نام نمایشی",()->{db.setSetting("display_name",name.getText().toString());Toast.makeText(this,"نام نمایشی ذخیره شد",0).show();});
-        button(body,"انتخاب عکس پروفایل من",()->{Intent pick=new Intent(Intent.ACTION_OPEN_DOCUMENT);pick.setType("image/*");pick.addCategory(Intent.CATEGORY_OPENABLE);startActivityForResult(pick,PICK_PROFILE);});
+        button(body,"انتخاب لوگو از آیکون‌های آماده",()->chooseBuiltInLogo());\n        button(body,"انتخاب عکس پروفایل من",()->{Intent pick=new Intent(Intent.ACTION_OPEN_DOCUMENT);pick.setType("image/*");pick.addCategory(Intent.CATEGORY_OPENABLE);startActivityForResult(pick,PICK_PROFILE);});
         button(body,"انتخاب لوگو از گالری گوشی",()->{Intent pick=new Intent(Intent.ACTION_OPEN_DOCUMENT);pick.setType("image/*");pick.addCategory(Intent.CATEGORY_OPENABLE);startActivityForResult(pick,PICK_LOGO);});
         button(body,"اعمال نام و لوگو روی صفحه اصلی گوشی",()->createBrandedShortcut());
         String ownPhoto=db.getSetting("profile_photo_path","");if(!ownPhoto.isEmpty()&&new File(ownPhoto).exists()){ImageView profile=new ImageView(this);profile.setImageBitmap(BitmapFactory.decodeFile(ownPhoto));profile.setScaleType(ImageView.ScaleType.CENTER_CROP);body.addView(profile,lp(dp(88),dp(88)));}
