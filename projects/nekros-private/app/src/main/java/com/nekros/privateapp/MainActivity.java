@@ -27,7 +27,7 @@ import javax.crypto.spec.PBEKeySpec;
 public class MainActivity extends Activity implements LanTransport.Listener, BluetoothTransport.Listener {
     private final int bg=Color.rgb(8,8,12),panel=Color.rgb(24,20,28),red=Color.rgb(255,45,75),muted=Color.rgb(174,165,180);
     private LocalStore db; private LanTransport lan; private BluetoothTransport bt; private LinearLayout root,body; private long chatId=-1; private String chatTitle="";
-    private static final int PICK_FILE=41, REQUEST_BT_CONNECT=42, REQUEST_BT_ENABLE=43; private String pendingPin=""; private MediaRecorder recorder; private File voiceFile;
+    private static final int PICK_FILE=41, REQUEST_BT_CONNECT=42, REQUEST_BT_ENABLE=43, REQUEST_BT_RECEIVE=44; private String pendingPin=""; private MediaRecorder recorder; private File voiceFile;
     @Override public void onCreate(Bundle b){super.onCreate(b);db=new LocalStore(this);getWindow().setStatusBarColor(bg);getWindow().setNavigationBarColor(bg);File receivedDir=new File(getFilesDir(),"received");lan=new LanTransport(receivedDir,this);lan.start();bt=new BluetoothTransport(receivedDir,this);if(db.getSetting("pin_hash","").isEmpty())home();else pinGate();}
     @Override public void onDestroy(){if(lan!=null)lan.stop();if(bt!=null)bt.stop();super.onDestroy();}
     private int dp(int n){return (int)(n*getResources().getDisplayMetrics().density+.5f);}
@@ -51,7 +51,7 @@ public class MainActivity extends Activity implements LanTransport.Listener, Blu
         chatId=id;chatTitle=title;frame("گفت‌وگوی محلی • "+title);
         LinearLayout head=new LinearLayout(this);TextView back=text("‹",30,red,true);head.addView(back,lp(dp(38),dp(44)));back.setOnClickListener(v->home());head.addView(text(title,18,Color.WHITE,true));body.addView(head);
         ScrollView sv=new ScrollView(this);LinearLayout msgs=new LinearLayout(this);msgs.setOrientation(1);sv.addView(msgs);body.addView(sv,new LinearLayout.LayoutParams(-1,0,1));
-        for(LocalStore.Message m:db.getMessages(id)){TextView bubble=text((m.body.isEmpty()?"پیوست":m.body)+(m.attachment==null?"":"\n📎 "+m.attachment),14,Color.WHITE,false);bubble.setPadding(dp(13),dp(10),dp(13),dp(10));bubble.setBackground(shape(m.outgoing?Color.rgb(85,22,40):panel,m.outgoing?red:Color.DKGRAY));LinearLayout line=new LinearLayout(this);line.setGravity(m.outgoing?Gravity.RIGHT:Gravity.LEFT);line.addView(bubble);LinearLayout.LayoutParams p=lp(-1,-2);p.bottomMargin=dp(7);msgs.addView(line,p);}
+        for(LocalStore.Message m:db.getMessages(id)){TextView bubble=text((m.body.isEmpty()?"پیوست":m.body)+(m.attachment==null?"":"\n📎 "+new File(m.attachment).getName()),14,Color.WHITE,false);bubble.setPadding(dp(13),dp(10),dp(13),dp(10));bubble.setBackground(shape(m.outgoing?Color.rgb(85,22,40):panel,m.outgoing?red:Color.DKGRAY));if(m.attachment!=null){String attachmentPath=m.attachment;bubble.setOnClickListener(v->openAttachment(attachmentPath));}LinearLayout line=new LinearLayout(this);line.setGravity(m.outgoing?Gravity.RIGHT:Gravity.LEFT);line.addView(bubble);LinearLayout.LayoutParams p=lp(-1,-2);p.bottomMargin=dp(7);msgs.addView(line,p);}
         LinearLayout compose=new LinearLayout(this);EditText input=field("پیام...");compose.addView(input,new LinearLayout.LayoutParams(0,dp(48),1));TextView send=text("ارسال",14,Color.WHITE,true);send.setGravity(17);send.setBackground(shape(red,red));compose.addView(send,lp(dp(65),dp(48)));send.setOnClickListener(v->{String s=input.getText().toString().trim();if(!s.isEmpty()){db.addMessage(id,s,true,null);open(id,title);}});
         body.addView(compose);button(body,"＋ انتخاب و ذخیرهٔ پیوست روی این گوشی",()->pickFile());button(body,"🎙 ضبط یادداشت صوتی",()->recordVoice());
     }
@@ -156,6 +156,15 @@ public class MainActivity extends Activity implements LanTransport.Listener, Blu
                 open(chatId,chatTitle);
             }).setNegativeButton("لغو",null).show();
         }catch(SecurityException e){Toast.makeText(this,"مجوز Bluetooth لازم است",Toast.LENGTH_LONG).show();}
+    }
+    private void openAttachment(String path){
+        try{
+            File file=new File(path);if(!file.exists()){Toast.makeText(this,"فایل در این گوشی پیدا نشد",Toast.LENGTH_LONG).show();return;}
+            android.net.Uri uri=androidx.core.content.FileProvider.getUriForFile(this,getPackageName()+".fileprovider",file);
+            String type=android.webkit.MimeTypeMap.getSingleton().getMimeTypeFromExtension(android.webkit.MimeTypeMap.getFileExtensionFromUrl(file.getName()));
+            Intent view=new Intent(Intent.ACTION_VIEW);view.setDataAndType(uri,type==null?"application/octet-stream":type);view.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            startActivity(Intent.createChooser(view,"باز کردن فایل"));
+        }catch(Exception e){Toast.makeText(this,"برنامه‌ای برای بازکردن این فایل پیدا نشد",Toast.LENGTH_LONG).show();}
     }
     private void recordVoice(){
         if(checkSelfPermission(Manifest.permission.RECORD_AUDIO)!=PackageManager.PERMISSION_GRANTED){requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO},7);return;}
