@@ -92,6 +92,11 @@ public class MainActivity extends Activity implements LanTransport.Listener, Blu
             if(grantResults.length>0&&grantResults[0]==PackageManager.PERMISSION_GRANTED)bluetoothConnect();
             else Toast.makeText(this,"برای اتصال بلوتوث، مجوز اتصال لازم است",Toast.LENGTH_LONG).show();
         }
+        if(requestCode==REQUEST_BT_RECEIVE){
+            if(grantResults.length>0&&grantResults[0]==PackageManager.PERMISSION_GRANTED)enableBluetoothReceive();
+            else Toast.makeText(this,"برای دریافت Bluetooth مجوز اتصال لازم است",Toast.LENGTH_LONG).show();
+        }
+        if(requestCode==7&&grantResults.length>0&&grantResults[0]==PackageManager.PERMISSION_GRANTED)recordVoice();
     }
     private void pickFile(){Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT);i.setType("*/*");i.addCategory(Intent.CATEGORY_OPENABLE);startActivityForResult(i,PICK_FILE);}
     @Override protected void onActivityResult(int req,int res,Intent data){
