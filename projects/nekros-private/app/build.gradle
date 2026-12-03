@@ -19,5 +19,4 @@ android {
 dependencies {
     implementation 'androidx.core:core:1.15.0'
     implementation 'androidx.work:work-runtime:2.10.0'
-    implementation 'io.github.webrtc-sdk:android:125.6422.07'
 }
