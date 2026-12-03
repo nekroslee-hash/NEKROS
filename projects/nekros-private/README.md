@@ -1,45 +1,26 @@
-# NEKROS PRIVATE
+# NEKROS PRIVATE — Offline Edition
 
-A private Android-first hybrid messenger prototype.
+A standalone Android-first, offline-only messenger prototype. This app does not connect to an internet server and does not require a phone number, email, or Google account.
 
-## Product decisions
-- Android application; dark interface with neon-red accents.
-- No phone number required.
-- NEKROS username/password account, optional Google Sign-In via official OAuth, and guest/local mode.
-- Nearby offline transport: Bluetooth and Wi-Fi-based peer connections.
-- Online transport: authenticated server relay with queued delivery for temporarily offline recipients.
-- Text, image, video, audio, files, voice notes, private chats and groups are planned.
-- Per-chat appearance customization and optional calculator/radio-inspired entry screen are planned. This does not hide the app from Android system settings, app lists, or usage records.
+## Offline edition scope
+- Local profile stored on this device.
+- Local private and group conversation records.
+- Text message history stored in a local SQLite database.
+- Search conversations.
+- Dark/black and neon-red interface.
+- Planned in this same APK: photo/video/audio/file attachments, voice notes, per-chat themes and backgrounds, PIN/biometric lock, calculator/radio-inspired optional entry screen, nearby device discovery and direct transfers.
 
-## Privacy and security requirements
-- Never request or store a Google account password. Use official OAuth.
-- Do not invent cryptographic algorithms.
-- Use a reviewed end-to-end encryption protocol/library before claiming E2EE.
-- Keep credentials and server secrets out of the Android client and Git.
-- Encrypt local message/media storage and protect app access with device-supported authentication where feasible.
-- Minimize metadata and provide clear notification privacy controls.
+## Important distinction
+The current code provides local conversation creation and on-device text history. It does **not** yet send messages to another phone. Nearby Wi-Fi/Bluetooth transport, attachments, audio recording, group membership synchronization, cryptographic protection and biometric locking must be implemented and tested before those capabilities can be called complete.
 
-## Delivery model
-1. Prefer internet relay when the recipient can be reached online.
-2. Use a nearby direct connection when both devices are discoverable on a supported local transport.
-3. Queue outgoing messages locally when neither route is available.
-4. The server may queue online messages for an offline recipient; delivery requires the recipient to reconnect.
-5. Local-only guest chats do not magically synchronize to another device without a transfer or account-backed sync.
+## Offline delivery
+Messages can reach another phone only while both phones are reachable over a supported local connection (for example, the same Wi-Fi/hotspot network or a direct Bluetooth connection). If the recipient is away or powered off, the sender can retain a local pending message, but no remote delivery is possible without an online relay.
 
-## Current milestone
-This repository contains the Android application shell and architecture plan only. Messaging, account registration, peer discovery, media transfer, and end-to-end encryption are not yet implemented.
-
-## Planned milestones
-- M1: Android shell, navigation, local data model and build verification.
-- M2: Local chat persistence, drafts, outbox and attachment metadata.
-- M3: Nearby device discovery and direct text transfer.
-- M4: Backend identity, online delivery and server-side queue.
-- M5: Reviewed end-to-end encryption and key verification.
-- M6: Encrypted media transfer, groups, notifications and customization.
-- M7: security review, Android-version testing and release signing.
+## Privacy
+No custom cryptography will be used. Before sensitive conversations are enabled for release, local data encryption and a reviewed end-to-end protocol must be integrated and independently tested. A calculator-like entry screen cannot hide the installed app from Android settings or system records.
 
 ## Build
-Open this directory as an Android Gradle project in Android Studio, or build with a compatible Gradle installation and Android SDK:
+Use Java 17, Android SDK 35 and Gradle 8.9:
 ```bash
 gradle assembleDebug
 ```
