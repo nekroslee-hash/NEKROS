@@ -56,7 +56,7 @@ public class MainActivity extends Activity implements LanTransport.Listener, Blu
         root=new LinearLayout(this);root.setOrientation(1);root.setPadding(0,0,0,0);root.setBackgroundColor(Color.rgb(29,30,34));
         LinearLayout appbar=new LinearLayout(this);appbar.setGravity(Gravity.CENTER_VERTICAL);appbar.setPadding(dp(16),dp(8),dp(12),dp(8));
         TextView title=text(db.getSetting("app_title","NEKROS PRIVATE"),20,Color.WHITE,true);appbar.addView(title,new LinearLayout.LayoutParams(0,dp(48),1));
-        TextView connect=text("⌁",30,Color.rgb(0,160,245),true);connect.setGravity(Gravity.CENTER);appbar.addView(connect,lp(dp(48),dp(48)));connect.setOnClickListener(v->connectNearby());
+        TextView connect=text("⇄",30,Color.rgb(0,160,245),true);connect.setGravity(Gravity.CENTER);appbar.addView(connect,lp(dp(48),dp(48)));connect.setOnClickListener(v->connectNearby());
         TextView menu=text("⋮",30,Color.WHITE,true);menu.setGravity(Gravity.CENTER);appbar.addView(menu,lp(dp(40),dp(48)));menu.setOnClickListener(v->showMainMenu());
         root.addView(appbar);
         LinearLayout tabs=new LinearLayout(this);tabs.setGravity(Gravity.CENTER);tabs.setPadding(dp(6),0,dp(6),0);
@@ -115,7 +115,7 @@ public class MainActivity extends Activity implements LanTransport.Listener, Blu
         EditText e=field(group?"نام گروه":"نام مخاطب (مثلاً فرشته یا مصطفی)");
         new AlertDialog.Builder(this).setTitle(group?"گروه جدید":"گفت‌وگوی جدید").setMessage("نامی که اینجا می‌نویسی فقط در گوشی خودت نمایش داده می‌شود. برای مخاطب، نام تو از تنظیمات نام نمایشی ارسال می‌شود.").setView(e).setNegativeButton("لغو",null).setPositiveButton("ساخت",(d,w)->{
             String n=e.getText().toString().trim();if(n.isEmpty())n=group?"گروه جدید":"مخاطب";
-            long id=db.createChat(n,group);if(!group)configurePeer(id,n);open(id,n);
+            long id=db.createChat(n,group);open(id,n);
         }).show();
     }
     private void open(long id,String title){
