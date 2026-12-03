@@ -8,7 +8,7 @@ import java.util.*;
 public class LocalStore extends SQLiteOpenHelper {
     public static class Chat { public long id; public String title,lastMessage; public boolean group; }
     public static class Message { public long id,chatId,createdAt; public String body,attachment; public boolean outgoing; }
-    public LocalStore(Context c){ super(c,"nekros_private_local.db",null,2); }
+    public LocalStore(Context c){ super(c,"nekros_private_local.db",null,3); }
     @Override public void onCreate(SQLiteDatabase d){
         d.execSQL("CREATE TABLE chats (_id INTEGER PRIMARY KEY AUTOINCREMENT,title TEXT NOT NULL,is_group INTEGER NOT NULL DEFAULT 0,updated_at INTEGER NOT NULL DEFAULT 0)");
         d.execSQL("CREATE TABLE messages (_id INTEGER PRIMARY KEY AUTOINCREMENT,chat_id INTEGER NOT NULL,body TEXT NOT NULL,created_at INTEGER NOT NULL,outgoing INTEGER NOT NULL,attachment TEXT)");
@@ -41,6 +41,18 @@ public class LocalStore extends SQLiteOpenHelper {
             while(c.moveToNext()){Message m=new Message();m.id=c.getLong(0);m.chatId=c.getLong(1);m.body=c.getString(2);m.createdAt=c.getLong(3);m.outgoing=c.getInt(4)==1;m.attachment=c.getString(5);out.add(m);}
         }return out;
     }
+
+    public static class Outgoing { public long id,chatId; public String ip,peer,displayName,body,attachment,fileName; }
+    public long enqueueOutgoing(long chatId,String ip,String peer,String displayName,String body,String attachment,String fileName){
+        ContentValues v=new ContentValues();v.put("chat_id",chatId);v.put("peer_ip",ip);v.put("peer_name",peer);v.put("display_name",displayName);v.put("body",body);v.put("attachment_path",attachment);v.put("display_file_name",fileName);v.put("created_at",System.currentTimeMillis());return getWritableDatabase().insert("outbox",null,v);
+    }
+    public List<Outgoing> getPendingOutgoing(){
+        List<Outgoing> out=new ArrayList<>();try(Cursor c=getReadableDatabase().rawQuery("SELECT _id,chat_id,peer_ip,peer_name,display_name,body,attachment_path,display_file_name FROM outbox ORDER BY created_at",null)){
+            while(c.moveToNext()){Outgoing o=new Outgoing();o.id=c.getLong(0);o.chatId=c.getLong(1);o.ip=c.getString(2);o.peer=c.getString(3);o.displayName=c.getString(4);o.body=c.getString(5);o.attachment=c.getString(6);o.fileName=c.getString(7);out.add(o);}
+        }return out;
+    }
+    public void markOutgoingSent(long id){getWritableDatabase().delete("outbox","_id=?",new String[]{String.valueOf(id)});}
+    public boolean hasPendingForChat(long chatId){try(Cursor c=getReadableDatabase().rawQuery("SELECT 1 FROM outbox WHERE chat_id=? LIMIT 1",new String[]{String.valueOf(chatId)})){return c.moveToFirst();}}
     public void setPeerIp(long chatId,String ip){setSetting("peer_ip_"+chatId,ip==null?"":ip.trim());}
     public String getPeerIp(long chatId){return getSetting("peer_ip_"+chatId,"");}
     public void setPeerBluetooth(long chatId,String address){setSetting("peer_bt_"+chatId,address==null?"":address);}
