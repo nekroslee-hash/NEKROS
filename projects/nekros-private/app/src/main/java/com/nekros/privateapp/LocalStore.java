@@ -29,6 +29,8 @@ public class LocalStore extends SQLiteOpenHelper {
         return createChat(title,false);
     }
     public void renameChat(long id,String title){ContentValues v=new ContentValues();v.put("title",title);getWritableDatabase().update("chats",v,"_id=?",new String[]{String.valueOf(id)});}
+    public void deleteMessage(long messageId){getWritableDatabase().delete("messages","_id=?",new String[]{String.valueOf(messageId)});}
+    public void deleteChat(long chatId){SQLiteDatabase d=getWritableDatabase();d.delete("messages","chat_id=?",new String[]{String.valueOf(chatId)});d.delete("outbox","chat_id=?",new String[]{String.valueOf(chatId)});d.delete("chats","_id=?",new String[]{String.valueOf(chatId)});d.delete("settings","key=?",new String[]{"peer_ip_"+chatId});d.delete("settings","key=?",new String[]{"peer_bt_"+chatId});d.delete("settings","key=?",new String[]{"peer_alias_"+chatId});d.delete("settings","key=?",new String[]{"chat_avatar_"+chatId});}
     public void addMessage(long id,String body,boolean outgoing,String attachment){
         SQLiteDatabase d=getWritableDatabase();ContentValues v=new ContentValues();v.put("chat_id",id);v.put("body",body==null?"":body);v.put("created_at",System.currentTimeMillis());v.put("outgoing",outgoing?1:0);v.put("attachment",attachment);d.insert("messages",null,v);
         ContentValues c=new ContentValues();c.put("updated_at",System.currentTimeMillis());d.update("chats",c,"_id=?",new String[]{String.valueOf(id)});
