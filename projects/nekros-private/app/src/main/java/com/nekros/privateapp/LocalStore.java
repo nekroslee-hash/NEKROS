@@ -40,6 +40,12 @@ public class LocalStore extends SQLiteOpenHelper {
             while(c.moveToNext()){Message m=new Message();m.id=c.getLong(0);m.chatId=c.getLong(1);m.body=c.getString(2);m.createdAt=c.getLong(3);m.outgoing=c.getInt(4)==1;m.attachment=c.getString(5);out.add(m);}
         }return out;
     }
+    public void setPeerIp(long chatId,String ip){setSetting("peer_ip_"+chatId,ip==null?"":ip.trim());}
+    public String getPeerIp(long chatId){return getSetting("peer_ip_"+chatId,"");}
+    public void setPeerBluetooth(long chatId,String address){setSetting("peer_bt_"+chatId,address==null?"":address);}
+    public String getPeerBluetooth(long chatId){return getSetting("peer_bt_"+chatId,"");}
+    public void setPeerAlias(long chatId,String alias){setSetting("peer_alias_"+chatId,alias==null?"":alias);}
+    public String getPeerAlias(long chatId){return getSetting("peer_alias_"+chatId,"");}
     public String getSetting(String k,String fallback){try(Cursor c=getReadableDatabase().rawQuery("SELECT value FROM settings WHERE key=?",new String[]{k})){return c.moveToFirst()?c.getString(0):fallback;}}
     public void setSetting(String k,String value){ContentValues v=new ContentValues();v.put("key",k);v.put("value",value);getWritableDatabase().insertWithOnConflict("settings",null,v,SQLiteDatabase.CONFLICT_REPLACE);}
 }
