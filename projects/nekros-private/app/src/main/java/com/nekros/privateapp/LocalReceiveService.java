@@ -26,6 +26,7 @@ public final class LocalReceiveService extends Service implements LanTransport.L
     private WifiP2pManager.Channel channel;
     private BroadcastReceiver p2pReceiver;
     private P2pUdpDiscovery udp;
+    private CallSignalServer callSignals;
     private boolean receiverRegistered=false;
 
     @Override public void onCreate(){
@@ -38,6 +39,7 @@ public final class LocalReceiveService extends Service implements LanTransport.L
             .setContentText("دریافت محلی فعال است").setSmallIcon(android.R.drawable.stat_notify_sync_noanim).setOngoing(true).build();
         startForeground(47822,notification);
         lan=new LanTransport(new File(getFilesDir(),"received"),this);lan.start();
+        callSignals=new CallSignalServer(this);callSignals.start();
         p2p=(WifiP2pManager)getSystemService(Context.WIFI_P2P_SERVICE);
         if(p2p!=null)channel=p2p.initialize(this,getMainLooper(),null);
         registerP2pReceiver();
@@ -151,7 +153,7 @@ public final class LocalReceiveService extends Service implements LanTransport.L
     }
     @Override public void onState(String state){status(state);}
     @Override public void onDestroy(){
-        if(lan!=null)lan.stop();if(udp!=null)udp.stop();
+        if(lan!=null)lan.stop();if(udp!=null)udp.stop();if(callSignals!=null)callSignals.stop();
         if(receiverRegistered&&p2pReceiver!=null){try{unregisterReceiver(p2pReceiver);}catch(Exception ignored){}}
         if(db!=null)db.close();super.onDestroy();
     }
