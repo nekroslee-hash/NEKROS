@@ -167,6 +167,8 @@ public class MainActivity extends Activity implements LanTransport.Listener, Blu
         TextView back=text("‹",34,Color.WHITE,true);back.setGravity(Gravity.CENTER);header.addView(back,lp(dp(42),dp(52)));back.setOnClickListener(v->home());
         header.addView(avatarView(id,title,44),lp(dp(44),dp(44)));
         LinearLayout identity=new LinearLayout(this);identity.setOrientation(1);identity.setPadding(dp(10),0,0,0);identity.addView(text(title,17,Color.WHITE,true));identity.addView(text("اتصال محلی",11,Color.LTGRAY,false));header.addView(identity,new LinearLayout.LayoutParams(0,-2,1));
+        TextView audioCall=text("☎",23,Color.rgb(0,190,150),true);audioCall.setGravity(Gravity.CENTER);header.addView(audioCall,lp(dp(42),dp(48)));audioCall.setOnClickListener(v->startLocalCall(id,title,false));
+        TextView videoCall=text("▣",22,Color.rgb(0,160,245),true);videoCall.setGravity(Gravity.CENTER);header.addView(videoCall,lp(dp(42),dp(48)));videoCall.setOnClickListener(v->startLocalCall(id,title,true));
         TextView more=text("⋮",28,Color.WHITE,true);more.setGravity(Gravity.CENTER);header.addView(more,lp(dp(38),dp(48)));more.setOnClickListener(v->new AlertDialog.Builder(this).setItems(new String[]{"تغییر نام مخاطب","تغییر عکس مخاطب","اتصال نزدیک / تغییر دستگاه"},(d,w)->{if(w==0)renameChat(id,title);else if(w==1)chooseChatAvatar(id);else connectNearby();}).show());
         root.addView(header);
         body=new LinearLayout(this);body.setOrientation(1);root.addView(body,new LinearLayout.LayoutParams(-1,0,1));
@@ -186,6 +188,19 @@ public class MainActivity extends Activity implements LanTransport.Listener, Blu
         TextView send=text("➤",24,Color.WHITE,true);send.setGravity(Gravity.CENTER);send.setBackground(shape(Color.rgb(0,150,220),Color.rgb(0,150,220)));compose.addView(send,lp(dp(46),dp(46)));send.setOnClickListener(v->{String message=input.getText().toString().trim();if(!message.isEmpty())sendInChat(message);});
         body.addView(compose);
         setContentView(root);
+    }
+    private void startLocalCall(long id,String title,boolean video){
+        String host=db.getPeerIp(id);
+        if(host==null||host.trim().isEmpty()){
+            new AlertDialog.Builder(this).setTitle("اتصال مستقیم لازم است")
+                .setMessage("برای تماس صوتی و تصویری، ابتدا گوشی مخاطب را با Wi-Fi Direct متصل کن.")
+                .setPositiveButton("اتصال نزدیک",(d,w)->connectNearby()).setNegativeButton("لغو",null).show();
+            return;
+        }
+        Intent call=new Intent(this,CallActivity.class);
+        call.putExtra("mode","outgoing");call.putExtra("host",host);call.putExtra("peer",title);call.putExtra("video",video);
+        getSharedPreferences("nekros_call",MODE_PRIVATE).edit().putString("name",db.getSetting("display_name","NEKROS")).apply();
+        startActivity(call);
     }
     private void renameChat(long id,String old){
         EditText name=field("نام مخاطب");name.setText(old);
