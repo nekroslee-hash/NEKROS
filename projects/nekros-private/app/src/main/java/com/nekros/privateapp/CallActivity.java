@@ -17,7 +17,7 @@ import java.util.*;
 
 public final class CallActivity extends Activity {
     private String host, peer, mode, incomingSdp;
-    private boolean videoCall, started=false, remoteDescriptionSet=false, ended=false;
+    private boolean videoCall, started=false, remoteDescriptionSet=false, ended=false, localDescriptionSent=false;
     private TextView status;
     private FrameLayout videoBox;
     private SurfaceViewRenderer localView, remoteView;
@@ -106,8 +106,8 @@ public final class CallActivity extends Activity {
             public void onSignalingChange(PeerConnection.SignalingState s){}
             public void onIceConnectionChange(PeerConnection.IceConnectionState s){runOnUiThread(()->{if(status!=null)status.setText(s==PeerConnection.IceConnectionState.CONNECTED?"تماس برقرار است":s==PeerConnection.IceConnectionState.FAILED?"ارتباط رسانه برقرار نشد":s.toString());if(s==PeerConnection.IceConnectionState.FAILED)hangup();});}
             public void onIceConnectionReceivingChange(boolean b){}
-            public void onIceGatheringChange(PeerConnection.IceGatheringState s){}
-            public void onIceCandidate(IceCandidate c){JSONObject j=new JSONObject();try{j.put("type","candidate");j.put("mid",c.sdpMid);j.put("mline",c.sdpMLineIndex);j.put("candidate",c.sdp);}catch(Exception ignored){}send(j);}
+            public void onIceGatheringChange(PeerConnection.IceGatheringState s){if(s==PeerConnection.IceGatheringState.COMPLETE)publishLocalDescription();}
+            public void onIceCandidate(IceCandidate c){}
             public void onIceCandidatesRemoved(IceCandidate[] c){}
             public void onAddStream(MediaStream stream){if(videoCall&&!stream.videoTracks.isEmpty())runOnUiThread(()->stream.videoTracks.get(0).addSink(remoteView));}
             public void onRemoveStream(MediaStream stream){}
@@ -137,12 +137,21 @@ public final class CallActivity extends Activity {
     private void createOffer(){
         status.setText("در حال تماس گرفتن…");
         connection.createOffer(new SimpleSdp(){@Override public void onCreateSuccess(SessionDescription s){
-            connection.setLocalDescription(new SimpleSdp(){@Override public void onSetSuccess(){JSONObject j=base("offer");try{j.put("sdp",s.description);j.put("video",videoCall);}catch(Exception ignored){}send(j);}},s);
+            connection.setLocalDescription(new SimpleSdp(){@Override public void onSetSuccess(){status.setText("در حال آماده‌سازی ارتباط امن…");}},s);
         }},new MediaConstraints());
     }
     private void acceptOffer(){
         if(incomingSdp==null||incomingSdp.isEmpty()){status.setText("اطلاعات تماس ناقص است");return;}
-        connection.setRemoteDescription(new SimpleSdp(){@Override public void onSetSuccess(){remoteDescriptionSet=true;flushIce();connection.createAnswer(new SimpleSdp(){@Override public void onCreateSuccess(SessionDescription s){connection.setLocalDescription(new SimpleSdp(){@Override public void onSetSuccess(){JSONObject j=base("answer");try{j.put("sdp",s.description);}catch(Exception ignored){}send(j);status.setText("در حال برقراری تماس…");}},s);}},new MediaConstraints());}},new SessionDescription(SessionDescription.Type.OFFER,incomingSdp));
+        connection.setRemoteDescription(new SimpleSdp(){@Override public void onSetSuccess(){remoteDescriptionSet=true;flushIce();connection.createAnswer(new SimpleSdp(){@Override public void onCreateSuccess(SessionDescription s){connection.setLocalDescription(new SimpleSdp(){@Override public void onSetSuccess(){status.setText("در حال آماده‌سازی ارتباط رسانه…");}},s);}},new MediaConstraints());}},new SessionDescription(SessionDescription.Type.OFFER,incomingSdp));
+    }
+    private void publishLocalDescription(){
+        if(localDescriptionSent||connection==null||connection.getLocalDescription()==null)return;
+        localDescriptionSent=true;
+        boolean answer="incoming".equals(mode);
+        JSONObject j=base(answer?"answer":"offer");
+        try{j.put("sdp",connection.getLocalDescription().description);j.put("video",videoCall);}catch(Exception ignored){}
+        send(j);
+        runOnUiThread(()->{if(status!=null)status.setText("در انتظار اتصال مخاطب…");});
     }
     private abstract static class SimpleSdp implements SdpObserver{
         public void onCreateSuccess(SessionDescription s){} public void onSetSuccess(){}
