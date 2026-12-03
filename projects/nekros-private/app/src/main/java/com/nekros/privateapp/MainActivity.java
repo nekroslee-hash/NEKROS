@@ -67,7 +67,8 @@ public class MainActivity extends Activity implements LanTransport.Listener, Blu
         View line=new View(this);line.setBackgroundColor(Color.rgb(55,56,61));root.addView(line,lp(-1,dp(1)));
         body=new LinearLayout(this);body.setOrientation(1);root.addView(body,new LinearLayout.LayoutParams(-1,0,1));
         HorizontalScrollView storiesScroll=new HorizontalScrollView(this);storiesScroll.setHorizontalScrollBarEnabled(false);LinearLayout stories=new LinearLayout(this);stories.setPadding(dp(8),dp(12),dp(8),dp(12));
-        TextView addStory=text("＋\nاستوری",13,Color.WHITE,true);addStory.setGravity(Gravity.CENTER);addStory.setBackground(shape(Color.rgb(48,49,54),Color.rgb(65,66,72)));stories.addView(addStory,lp(dp(76),dp(92)));addStory.setOnClickListener(v->connectNearby());
+        TextView addStory=text("＋
+استوری",13,Color.WHITE,true);addStory.setGravity(Gravity.CENTER);addStory.setBackground(shape(Color.rgb(48,49,54),Color.rgb(65,66,72)));stories.addView(addStory,lp(dp(76),dp(92)));addStory.setOnClickListener(v->connectNearby());
         for(LocalStore.Chat c:db.getChats("")){ImageView avatar=avatarView(c.id,c.title,68);LinearLayout item=new LinearLayout(this);item.setOrientation(1);item.setGravity(Gravity.CENTER);item.addView(avatar,lp(dp(68),dp(68)));TextView name=text(c.title,12,Color.WHITE,false);name.setGravity(Gravity.CENTER);name.setMaxWidth(dp(82));name.setSingleLine(true);name.setEllipsize(android.text.TextUtils.TruncateAt.END);item.addView(name,lp(dp(82),dp(22)));stories.addView(item);item.setOnClickListener(v->open(c.id,c.title));}
         storiesScroll.addView(stories);body.addView(storiesScroll,lp(-1,dp(116)));
         View split=new View(this);split.setBackgroundColor(Color.rgb(55,56,61));body.addView(split,lp(-1,dp(1)));
@@ -109,7 +110,8 @@ public class MainActivity extends Activity implements LanTransport.Listener, Blu
     private LinearLayout nearbyList; private AlertDialog nearbyDialog;
     private void onNearbyPeer(NearbyDiscovery.Peer peer){
         if(peer==null||peer.host==null)return;for(NearbyDiscovery.Peer p:nearbyPeers)if(p.host.equals(peer.host))return;nearbyPeers.add(peer);if(nearbyList==null)return;
-        TextView item=text("●  "+peer.name+"\n     "+peer.host,16,Color.WHITE,true);item.setPadding(dp(14),dp(12),dp(14),dp(12));item.setBackground(shape(Color.rgb(38,39,44),Color.rgb(0,150,220)));LinearLayout.LayoutParams p=lp(-1,-2);p.bottomMargin=dp(7);nearbyList.addView(item,p);
+        TextView item=text("●  "+peer.name+"
+     "+peer.host,16,Color.WHITE,true);item.setPadding(dp(14),dp(12),dp(14),dp(12));item.setBackground(shape(Color.rgb(38,39,44),Color.rgb(0,150,220)));LinearLayout.LayoutParams p=lp(-1,-2);p.bottomMargin=dp(7);nearbyList.addView(item,p);
         item.setOnClickListener(v->{nearby.stop();if(nearbyDialog!=null)nearbyDialog.dismiss();String alias=peer.name==null||peer.name.isEmpty()?"دستگاه نزدیک":peer.name;long id=db.ensureChat(alias);db.setPeerIp(id,peer.host);open(id,alias);Toast.makeText(this,"دستگاه پیدا شد؛ اتصال محلی ذخیره شد",Toast.LENGTH_LONG).show();});
     }
     private void newChat(boolean group){
@@ -131,10 +133,12 @@ public class MainActivity extends Activity implements LanTransport.Listener, Blu
         body=new LinearLayout(this);body.setOrientation(1);root.addView(body,new LinearLayout.LayoutParams(-1,0,1));
         ScrollView sv=new ScrollView(this);sv.setFillViewport(true);LinearLayout msgs=new LinearLayout(this);msgs.setOrientation(1);msgs.setPadding(dp(10),dp(12),dp(10),dp(12));sv.addView(msgs);body.addView(sv,new LinearLayout.LayoutParams(-1,0,1));
         for(LocalStore.Message m:db.getMessages(id)){
-            TextView bubble=text((m.body==null||m.body.isEmpty()?"پیوست":m.body)+(m.attachment==null?"":"\n📎 "+new File(m.attachment).getName()),15,Color.WHITE,false);
+            TextView bubble=text((m.body==null||m.body.isEmpty()?"پیوست":m.body)+(m.attachment==null?"":"
+📎 "+new File(m.attachment).getName()),15,Color.WHITE,false);
             bubble.setMaxWidth(dp(280));bubble.setPadding(dp(14),dp(10),dp(14),dp(10));bubble.setBackground(shape(m.outgoing?Color.rgb(0,104,82):Color.rgb(49,50,56),m.outgoing?Color.rgb(0,145,112):Color.rgb(65,66,72)));
             if(m.attachment!=null){String attachmentPath=m.attachment;if(isAudioFile(attachmentPath)){bubble.setText("▶  پخش پیام صوتی  •  "+new File(attachmentPath).getName());bubble.setOnClickListener(v->playVoice(attachmentPath,bubble));}else bubble.setOnClickListener(v->openAttachment(attachmentPath));}
-            if(m.outgoing&&db.hasPendingForChat(id)){bubble.setText(bubble.getText()+"\n◷ در انتظار ارسال");}
+            if(m.outgoing&&db.hasPendingForChat(id)){bubble.setText(bubble.getText()+"
+◷ در انتظار ارسال");}
             LinearLayout line=new LinearLayout(this);line.setGravity(m.outgoing?Gravity.RIGHT:Gravity.LEFT);line.addView(bubble);LinearLayout.LayoutParams p=lp(-1,-2);p.bottomMargin=dp(8);msgs.addView(line,p);
         }
         sv.post(()->sv.fullScroll(View.FOCUS_DOWN));
@@ -379,7 +383,8 @@ public class MainActivity extends Activity implements LanTransport.Listener, Blu
     }
     private void settings(){inSettings=true;frame("تنظیمات و شخصی‌سازی");EditText title=field("نام برنامه");title.setText(db.getSetting("app_title","NEKROS PRIVATE"));body.addView(title,lp(-1,dp(48)));button(body,"ذخیره نام برنامه",()->{db.setSetting("app_title",title.getText().toString().trim().isEmpty()?"NEKROS PRIVATE":title.getText().toString().trim());settings();});
         EditText name=field("نامی که مخاطبان از تو می‌بینند");name.setText(db.getSetting("display_name","مصطفی"));body.addView(name,lp(-1,dp(48)));button(body,"ذخیره نام نمایشی",()->{db.setSetting("display_name",name.getText().toString());Toast.makeText(this,"نام نمایشی ذخیره شد",0).show();});
-        button(body,"انتخاب عکس پروفایل من",()->{Intent pick=new Intent(Intent.ACTION_OPEN_DOCUMENT);pick.setType("image/*");pick.addCategory(Intent.CATEGORY_OPENABLE);startActivityForResult(pick,PICK_PROFILE);});\n        button(body,"انتخاب لوگو از گالری گوشی",()->{Intent pick=new Intent(Intent.ACTION_OPEN_DOCUMENT);pick.setType("image/*");pick.addCategory(Intent.CATEGORY_OPENABLE);startActivityForResult(pick,PICK_LOGO);});
+        button(body,"انتخاب عکس پروفایل من",()->{Intent pick=new Intent(Intent.ACTION_OPEN_DOCUMENT);pick.setType("image/*");pick.addCategory(Intent.CATEGORY_OPENABLE);startActivityForResult(pick,PICK_PROFILE);});
+        button(body,"انتخاب لوگو از گالری گوشی",()->{Intent pick=new Intent(Intent.ACTION_OPEN_DOCUMENT);pick.setType("image/*");pick.addCategory(Intent.CATEGORY_OPENABLE);startActivityForResult(pick,PICK_LOGO);});
         button(body,"اعمال نام و لوگو روی صفحه اصلی گوشی",()->createBrandedShortcut());
         String ownPhoto=db.getSetting("profile_photo_path","");if(!ownPhoto.isEmpty()&&new File(ownPhoto).exists()){ImageView profile=new ImageView(this);profile.setImageBitmap(BitmapFactory.decodeFile(ownPhoto));profile.setScaleType(ImageView.ScaleType.CENTER_CROP);body.addView(profile,lp(dp(88),dp(88)));}
         button(body,"تغییر PIN قفل برنامه",()->setPin());button(body,"تغییر رنگ تم",()->{db.setSetting("theme_red",db.getSetting("theme_red","1").equals("1")?"0":"1");Toast.makeText(this,"رنگ ذخیره شد؛ در بازکردن بعدی اعمال می‌شود.",0).show();});button(body,"بازگشت",()->home());
