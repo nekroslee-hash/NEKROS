@@ -295,3 +295,4 @@ public class MainActivity extends Activity implements LanTransport.Listener, Blu
     @Override public void onFile(String peer,File file){long id=db.ensureChat(peer);db.addMessage(id,"فایل دریافت شد",false,file.getAbsolutePath());if(chatId==id)open(id,peer);Toast.makeText(this,"فایل دریافت شد: "+file.getName(),Toast.LENGTH_LONG).show();}
     @Override public void onState(String s){Toast.makeText(this,s,Toast.LENGTH_SHORT).show();}
 }
+// Build validation: branded chat UI, saved peer connections, and double-back exit.
