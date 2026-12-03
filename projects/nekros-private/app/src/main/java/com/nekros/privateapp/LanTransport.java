@@ -32,8 +32,12 @@ public class LanTransport {
         }catch(Exception e){main.post(()->listener.onState("خطا در دریافت پیام"));}
     }
     public void send(String host,String peer,String body){
-        pool.execute(()->{try(Socket s=new Socket()){s.connect(new InetSocketAddress(host,PORT),5000);PrintWriter w=new PrintWriter(new OutputStreamWriter(s.getOutputStream(),StandardCharsets.UTF_8),true);w.println(peer.replace("\n"," "));w.println(body.replace("\n"," "));main.post(()->listener.onState("پیام از طریق شبکهٔ محلی ارسال شد"));}
-        catch(Exception e){main.post(()->listener.onState("ارسال ناموفق؛ IP و اتصال محلی را بررسی کن"));}});
+        pool.execute(()->{try(Socket socket=new Socket()){
+            socket.connect(new InetSocketAddress(host,PORT),5000);
+            DataOutputStream out=new DataOutputStream(socket.getOutputStream());
+            out.writeUTF(peer);out.writeUTF(body);out.flush();
+            main.post(()->listener.onState("پیام از طریق شبکهٔ محلی ارسال شد"));
+        }catch(Exception e){main.post(()->listener.onState("ارسال ناموفق؛ IP و اتصال محلی را بررسی کن"));}});
     }
     public void stop(){running=false;try{if(server!=null)server.close();}catch(Exception ignored){}pool.shutdownNow();}
 }
