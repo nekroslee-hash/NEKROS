@@ -399,10 +399,9 @@ public class MainActivity extends Activity {
                     path = target.substring(0, question);
                     query = target.substring(question + 1);
                 }
-                while (readLine(input) != null) {
-                    // Consume request headers before sending the response.
-                    // Empty line marks the end of headers.
-                    break;
+                String headerLine;
+                while ((headerLine = readLine(input)) != null && !headerLine.isEmpty()) {
+                    // Consume all request headers before responding.
                 }
                 Map<String, String> params = parseQuery(query);
                 if (!accessKey.equals(params.get("key"))) {
