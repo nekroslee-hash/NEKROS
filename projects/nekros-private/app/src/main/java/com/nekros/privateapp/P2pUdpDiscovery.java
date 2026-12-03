@@ -8,7 +8,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 public final class P2pUdpDiscovery {
     public interface Listener { void onPeer(String name,String host); }
     private static final int PORT=47823;
-    private final String name;
+    private final String name;\n    private final String deviceId=UUID.randomUUID().toString();
     private final Listener listener;
     private final AtomicBoolean running=new AtomicBoolean(false);
     private DatagramSocket socket;
@@ -47,7 +47,7 @@ public final class P2pUdpDiscovery {
                     if(!ni.isUp()||ni.isLoopback())continue;
                     for(InterfaceAddress ia:ni.getInterfaceAddresses()){
                         InetAddress b=ia.getBroadcast();if(b==null)continue;
-                        byte[] bytes=("NEKROS-P2P|47821|"+name).getBytes(StandardCharsets.UTF_8);
+                        byte[] bytes=("NEKROS-P2P|"+deviceId+"|"+name).getBytes(StandardCharsets.UTF_8);
                         socket.send(new DatagramPacket(bytes,bytes.length,b,PORT));
                     }
                 }catch(Exception ignored){}
