@@ -477,3 +477,5 @@ public class MainActivity extends Activity implements LanTransport.Listener, Blu
     @Override public void onState(String s){Toast.makeText(this,s,Toast.LENGTH_SHORT).show();}
 }
 // Build validation: branded chat UI, saved peer connections, and double-back exit.
+
+// Rebuild marker: include latest peer discovery outbox retry scheduling.
