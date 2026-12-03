@@ -1,6 +1,8 @@
 package com.nekros.privateapp;
 
 import android.Manifest;
+import android.bluetooth.BluetoothAdapter;
+import android.bluetooth.BluetoothDevice;
 import android.app.*;
 import android.content.*;
 import android.content.pm.PackageManager;
@@ -24,10 +26,10 @@ import javax.crypto.spec.PBEKeySpec;
 
 public class MainActivity extends Activity implements LanTransport.Listener {
     private final int bg=Color.rgb(8,8,12),panel=Color.rgb(24,20,28),red=Color.rgb(255,45,75),muted=Color.rgb(174,165,180);
-    private LocalStore db; private LanTransport lan; private LinearLayout root,body; private long chatId=-1; private String chatTitle="";
-    private static final int PICK_FILE=41; private String pendingPin=""; private MediaRecorder recorder; private File voiceFile;
-    @Override public void onCreate(Bundle b){super.onCreate(b);db=new LocalStore(this);getWindow().setStatusBarColor(bg);getWindow().setNavigationBarColor(bg);lan=new LanTransport(this);lan.start();if(db.getSetting("pin_hash","").isEmpty())home();else pinGate();}
-    @Override public void onDestroy(){if(lan!=null)lan.stop();super.onDestroy();}
+    private LocalStore db; private LanTransport lan; private BluetoothTransport bt; private LinearLayout root,body; private long chatId=-1; private String chatTitle="";
+    private static final int PICK_FILE=41, REQUEST_BT_CONNECT=42, REQUEST_BT_ENABLE=43; private String pendingPin=""; private MediaRecorder recorder; private File voiceFile;
+    @Override public void onCreate(Bundle b){super.onCreate(b);db=new LocalStore(this);getWindow().setStatusBarColor(bg);getWindow().setNavigationBarColor(bg);lan=new LanTransport(this);lan.start();bt=new BluetoothTransport(this);if(db.getSetting("pin_hash","").isEmpty())home();else pinGate();}
+    @Override public void onDestroy(){if(lan!=null)lan.stop();if(bt!=null)bt.stop();super.onDestroy();}
     private int dp(int n){return (int)(n*getResources().getDisplayMetrics().density+.5f);}
     private GradientDrawable shape(int c,int s){GradientDrawable d=new GradientDrawable();d.setColor(c);d.setCornerRadius(dp(14));d.setStroke(dp(1),s);return d;}
     private TextView text(String s,int z,int c,boolean bold){TextView t=new TextView(this);t.setText(s);t.setTextSize(z);t.setTextColor(c);t.setTypeface(Typeface.create("sans-serif",bold?1:0));return t;}
@@ -41,7 +43,7 @@ public class MainActivity extends Activity implements LanTransport.Listener {
         ScrollView sv=new ScrollView(this);LinearLayout list=new LinearLayout(this);list.setOrientation(1);sv.addView(list);body.addView(sv,new LinearLayout.LayoutParams(-1,0,1));
         Runnable refresh=()->{list.removeAllViews();for(LocalStore.Chat c:db.getChats(q.getText().toString())){TextView row=text((c.group?"▣  ":"●  ")+c.title+"\n"+c.lastMessage,15,Color.WHITE,true);row.setPadding(dp(14),dp(14),dp(14),dp(14));row.setBackground(shape(panel,red));LinearLayout.LayoutParams p=lp(-1,-2);p.bottomMargin=dp(8);list.addView(row,p);row.setOnClickListener(v->open(c.id,c.title));}};
         refresh.run();q.addTextChangedListener(new android.text.TextWatcher(){public void beforeTextChanged(CharSequence s,int a,int c,int f){}public void onTextChanged(CharSequence s,int a,int b,int c){refresh.run();}public void afterTextChanged(android.text.Editable e){}});
-        button(body,"＋ گفت‌وگوی جدید",()->newChat(false));button(body,"＋ ساخت گروه محلی",()->newChat(true));button(body,"⇄ اتصال به گوشی دیگر (IP محلی)",()->connectDialog());button(body,"⚙ تنظیمات و امنیت",()->settings());
+        button(body,"＋ گفت‌وگوی جدید",()->newChat(false));button(body,"＋ ساخت گروه محلی",()->newChat(true));button(body,"⇄ ارسال با Wi‑Fi / نقطهٔ اتصال",()->connectDialog());button(body,"ᛒ اتصال با Bluetooth",()->bluetoothConnect());button(body,"⚙ تنظیمات و امنیت",()->settings());
         body.addView(text("برای ارتباط، هر دو گوشی باید روی یک Wi‑Fi یا نقطهٔ اتصال باشند. در گوشی مقصد نیز NEKROS PRIVATE باید باز باشد.",12,muted,false));
     }
     private void newChat(boolean group){EditText e=field(group?"نام گروه":"نام مخاطب");new AlertDialog.Builder(this).setTitle(group?"گروه جدید":"گفت‌وگوی جدید").setView(e).setNegativeButton("لغو",null).setPositiveButton("ساخت",(d,w)->{String n=e.getText().toString().trim();if(n.isEmpty())n=group?"گروه جدید":"مخاطب";long id=db.createChat(n,group);open(id,n);}).show();}
@@ -54,8 +56,45 @@ public class MainActivity extends Activity implements LanTransport.Listener {
         body.addView(compose);button(body,"＋ انتخاب و ذخیرهٔ پیوست روی این گوشی",()->pickFile());button(body,"🎙 ضبط یادداشت صوتی",()->recordVoice());
     }
     private void connectDialog(){LinearLayout form=new LinearLayout(this);form.setOrientation(1);EditText ip=field("IP گوشی مقصد؛ مثال 192.168.43.25");EditText msg=field("متن پیام");form.addView(ip,lp(-1,dp(48)));form.addView(msg,lp(-1,dp(48)));new AlertDialog.Builder(this).setTitle("ارسال پیام در شبکهٔ محلی").setMessage("هر دو گوشی باید به یک Wi‑Fi یا نقطهٔ اتصال وصل باشند و NEKROS در هر دو باز باشد.").setView(form).setNegativeButton("لغو",null).setPositiveButton("ارسال",(d,w)->{String host=ip.getText().toString().trim(),bodyText=msg.getText().toString().trim();if(host.isEmpty()||bodyText.isEmpty()){Toast.makeText(this,"IP و متن پیام لازم است",0).show();return;}long id=db.ensureChat("گوشی "+host);db.addMessage(id,bodyText,true,null);lan.send(host,db.getSetting("display_name","NEKROS"),bodyText);home();}).show();}
+    private void bluetoothConnect(){
+        BluetoothAdapter adapter=BluetoothAdapter.getDefaultAdapter();
+        if(adapter==null){Toast.makeText(this,"این گوشی بلوتوث ندارد",Toast.LENGTH_LONG).show();return;}
+        if(Build.VERSION.SDK_INT>=31 && checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT)!=PackageManager.PERMISSION_GRANTED){
+            requestPermissions(new String[]{Manifest.permission.BLUETOOTH_CONNECT},REQUEST_BT_CONNECT);return;
+        }
+        showPairedBluetoothDevices(adapter);
+    }
+    private void showPairedBluetoothDevices(BluetoothAdapter adapter){
+        try{
+            if(!adapter.isEnabled()){startActivityForResult(new Intent(BluetoothAdapter.ACTION_REQUEST_ENABLE),REQUEST_BT_ENABLE);return;}
+            bt.start();
+            java.util.Set<BluetoothDevice> paired=adapter.getBondedDevices();
+            if(paired==null||paired.isEmpty()){new AlertDialog.Builder(this).setTitle("دستگاه جفت‌شده‌ای نیست").setMessage("ابتدا از تنظیمات بلوتوث اندروید، دو گوشی را Pair کن؛ سپس دوباره اینجا بیا.").setPositiveButton("باشه",null).show();return;}
+            java.util.ArrayList<BluetoothDevice> devices=new java.util.ArrayList<>(paired);
+            String[] labels=new String[devices.size()];
+            for(int i=0;i<devices.size();i++){BluetoothDevice d=devices.get(i);String n=d.getName();labels[i]=(n==null?"دستگاه بلوتوث":n)+" • "+d.getAddress();}
+            new AlertDialog.Builder(this).setTitle("انتخاب گوشی جفت‌شده").setItems(labels,(dialog,which)->composeBluetoothMessage(devices.get(which))).setNegativeButton("لغو",null).show();
+        }catch(SecurityException e){Toast.makeText(this,"مجوز بلوتوث داده نشده است",Toast.LENGTH_LONG).show();}
+    }
+    private void composeBluetoothMessage(BluetoothDevice device){
+        EditText message=field("متن پیام");
+        String title;
+        try{title=device.getName();}catch(SecurityException e){title="گوشی بلوتوث";}
+        final String peerName=title==null?"گوشی بلوتوث":title;
+        new AlertDialog.Builder(this).setTitle("ارسال با Bluetooth به "+peerName).setView(message).setNegativeButton("لغو",null).setPositiveButton("ارسال",(d,w)->{
+            String bodyText=message.getText().toString().trim();if(bodyText.isEmpty())return;
+            long id=db.ensureChat(peerName);db.addMessage(id,bodyText,true,null);bt.send(device,db.getSetting("display_name","NEKROS"),bodyText);home();
+        }).show();
+    }
+    @Override public void onRequestPermissionsResult(int requestCode,String[] permissions,int[] grantResults){
+        super.onRequestPermissionsResult(requestCode,permissions,grantResults);
+        if(requestCode==REQUEST_BT_CONNECT){
+            if(grantResults.length>0&&grantResults[0]==PackageManager.PERMISSION_GRANTED)bluetoothConnect();
+            else Toast.makeText(this,"برای اتصال بلوتوث، مجوز اتصال لازم است",Toast.LENGTH_LONG).show();
+        }
+    }
     private void pickFile(){Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT);i.setType("*/*");i.addCategory(Intent.CATEGORY_OPENABLE);startActivityForResult(i,PICK_FILE);}
-    @Override protected void onActivityResult(int req,int res,Intent data){super.onActivityResult(req,res,data);if(req==PICK_FILE&&res==RESULT_OK&&data!=null&&chatId>0){Uri u=data.getData();String name=u.toString();try(Cursor c=getContentResolver().query(u,null,null,null,null)){if(c!=null&&c.moveToFirst()){int x=c.getColumnIndex(OpenableColumns.DISPLAY_NAME);if(x>=0)name=c.getString(x);}}db.addMessage(chatId,"",true,name);open(chatId,chatTitle);}}
+    @Override protected void onActivityResult(int req,int res,Intent data){super.onActivityResult(req,res,data);if(req==REQUEST_BT_ENABLE&&res==RESULT_OK){bluetoothConnect();return;}if(req==PICK_FILE&&res==RESULT_OK&&data!=null&&chatId>0){Uri u=data.getData();String name=u.toString();try(Cursor c=getContentResolver().query(u,null,null,null,null)){if(c!=null&&c.moveToFirst()){int x=c.getColumnIndex(OpenableColumns.DISPLAY_NAME);if(x>=0)name=c.getString(x);}}db.addMessage(chatId,"",true,name);open(chatId,chatTitle);}}
     private void recordVoice(){
         if(checkSelfPermission(Manifest.permission.RECORD_AUDIO)!=PackageManager.PERMISSION_GRANTED){requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO},7);return;}
         if(recorder!=null){try{recorder.stop();recorder.release();}catch(Exception ignored){}recorder=null;if(voiceFile!=null&&voiceFile.exists()){db.addMessage(chatId,"یادداشت صوتی ذخیره شد",true,voiceFile.getAbsolutePath());open(chatId,chatTitle);}return;}
