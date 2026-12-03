@@ -34,10 +34,21 @@ jobs:
       - name: Build release APK
         run: gradle -p projects/nekros-share :app:assembleRelease --no-daemon
 
+      - name: Locate generated APK
+        run: |
+          echo "Searching for APK files..."
+          find . -type f -name "*.apk" -print
+          APK_PATH="$(find . -type f -path "*/outputs/apk/release/*.apk" -print -quit)"
+          if [ -z "$APK_PATH" ]; then
+            echo "Release APK was not found."
+            exit 1
+          fi
+          echo "APK_PATH=$APK_PATH" >> "$GITHUB_ENV"
+
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: nekros-share-1.0.0
-          path: projects/nekros-share/app/build/outputs/apk/release/app-release.apk
+          path: ${{ env.APK_PATH }}
           if-no-files-found: error
           retention-days: 30
