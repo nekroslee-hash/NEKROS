@@ -1,26 +1,25 @@
-# NEKROS PRIVATE — Offline Edition
+# NEKROS PRIVATE — Offline Alpha
 
-A standalone Android-first, offline-only messenger prototype. This app does not connect to an internet server and does not require a phone number, email, or Google account.
+Android 10+ native Java application. No phone number, email, account, cloud backend or internet relay is used.
 
-## Offline edition scope
-- Local profile stored on this device.
-- Local private and group conversation records.
-- Text message history stored in a local SQLite database.
-- Search conversations.
-- Dark/black and neon-red interface.
-- Planned in this same APK: photo/video/audio/file attachments, voice notes, per-chat themes and backgrounds, PIN/biometric lock, calculator/radio-inspired optional entry screen, nearby device discovery and direct transfers.
+## Included in this alpha
+- Local SQLite conversations and local groups.
+- Search and local history.
+- Local profile name.
+- Optional PIN gate (PBKDF2-HMAC-SHA256 with random salt).
+- Open-document picker for local attachments.
+- Local voice-note recording.
+- A local TCP text-message receiver on port 47821 and manual-IP sender for phones on the same Wi-Fi/hotspot.
+- Black/red interface.
 
-## Important distinction
-The current code provides local conversation creation and on-device text history. It does **not** yet send messages to another phone. Nearby Wi-Fi/Bluetooth transport, attachments, audio recording, group membership synchronization, cryptographic protection and biometric locking must be implemented and tested before those capabilities can be called complete.
-
-## Offline delivery
-Messages can reach another phone only while both phones are reachable over a supported local connection (for example, the same Wi-Fi/hotspot network or a direct Bluetooth connection). If the recipient is away or powered off, the sender can retain a local pending message, but no remote delivery is possible without an online relay.
-
-## Privacy
-No custom cryptography will be used. Before sensitive conversations are enabled for release, local data encryption and a reviewed end-to-end protocol must be integrated and independently tested. A calculator-like entry screen cannot hide the installed app from Android settings or system records.
+## Limitations — do not treat this alpha as secure or complete
+- The LAN text transport is not encrypted and is not end-to-end encrypted. Use only on a trusted network; do not send sensitive information.
+- The current sender flow is a basic connectivity scaffold and needs device-to-device validation.
+- Attachments and voice notes are stored locally; file/audio transfer between phones is not implemented.
+- Group chats are local records only; group synchronization is not implemented.
+- PIN protects the app screen only; it does not encrypt the SQLite database or files.
+- No calculator disguise, biometric unlock, automatic nearby discovery, delivery/read receipts, or message queue synchronization yet.
+- Messages cannot reach a phone that is away/offline without a server relay.
 
 ## Build
-Use Java 17, Android SDK 35 and Gradle 8.9:
-```bash
-gradle assembleDebug
-```
+Java 17, Gradle 8.9, Android SDK 35. Run `gradle assembleDebug`.
