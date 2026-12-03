@@ -8,7 +8,8 @@ import android.content.*;
 import android.content.pm.PackageManager;
 import android.database.Cursor;
 import android.graphics.Color;
-import android.graphics.BitmapFactory;\nimport android.widget.ImageView;
+import android.graphics.BitmapFactory;
+import android.widget.ImageView;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.media.MediaRecorder;
@@ -283,7 +284,8 @@ public class MainActivity extends Activity implements LanTransport.Listener, Blu
     }
     private void settings(){inSettings=true;frame("تنظیمات و شخصی‌سازی");EditText title=field("نام برنامه");title.setText(db.getSetting("app_title","NEKROS PRIVATE"));body.addView(title,lp(-1,dp(48)));button(body,"ذخیره نام برنامه",()->{db.setSetting("app_title",title.getText().toString().trim().isEmpty()?"NEKROS PRIVATE":title.getText().toString().trim());settings();});
         EditText name=field("نامی که مخاطبان از تو می‌بینند");name.setText(db.getSetting("display_name","مصطفی"));body.addView(name,lp(-1,dp(48)));button(body,"ذخیره نام نمایشی",()->{db.setSetting("display_name",name.getText().toString());Toast.makeText(this,"نام نمایشی ذخیره شد",0).show();});
-        button(body,"انتخاب لوگو از گالری گوشی",()->{Intent pick=new Intent(Intent.ACTION_OPEN_DOCUMENT);pick.setType("image/*");pick.addCategory(Intent.CATEGORY_OPENABLE);startActivityForResult(pick,PICK_LOGO);});\n        button(body,"ساخت میانبر با نام و لوگوی انتخابی روی صفحه گوشی",()->createBrandedShortcut());
+        button(body,"انتخاب لوگو از گالری گوشی",()->{Intent pick=new Intent(Intent.ACTION_OPEN_DOCUMENT);pick.setType("image/*");pick.addCategory(Intent.CATEGORY_OPENABLE);startActivityForResult(pick,PICK_LOGO);});
+        button(body,"ساخت میانبر با نام و لوگوی انتخابی روی صفحه گوشی",()->createBrandedShortcut());
         button(body,"تغییر PIN قفل برنامه",()->setPin());button(body,"تغییر رنگ تم",()->{db.setSetting("theme_red",db.getSetting("theme_red","1").equals("1")?"0":"1");Toast.makeText(this,"رنگ ذخیره شد؛ در بازکردن بعدی اعمال می‌شود.",0).show();});button(body,"بازگشت",()->home());
         body.addView(text("پیام‌ها و فایل‌های Wi‑Fi رمزگذاری سرتاسری ندارند؛ فقط در شبکه مطمئن استفاده کن و اطلاعات حساس نفرست. گروه‌ها هنوز بین گوشی‌ها همگام‌سازی نمی‌شوند.",12,muted,false));
     }
