@@ -26,7 +26,7 @@ import javax.crypto.SecretKeyFactory;
 import javax.crypto.spec.PBEKeySpec;
 
 public class MainActivity extends Activity implements LanTransport.Listener, BluetoothTransport.Listener {
-    private final int bg=Color.rgb(8,8,12),panel=Color.rgb(24,20,28),red=Color.rgb(255,45,75),muted=Color.rgb(174,165,180);
+    private final int bg=Color.rgb(8,8,12),panel=Color.rgb(24,20,28),red=Color.rgb(0,168,132),muted=Color.rgb(174,165,180);
     private LocalStore db; private LanTransport lan; private BluetoothTransport bt; private LinearLayout root,body; private long chatId=-1; private String chatTitle="";
     private static final int PICK_FILE=41, REQUEST_BT_CONNECT=42, REQUEST_BT_ENABLE=43, REQUEST_BT_RECEIVE=44, REQUEST_BT_ENABLE_SEND=45, PICK_LOGO=46; private long lastBackPress=0; private String pendingPin=""; private MediaRecorder recorder; private File voiceFile;
     @Override public void onCreate(Bundle b){super.onCreate(b);db=new LocalStore(this);getWindow().setStatusBarColor(bg);getWindow().setNavigationBarColor(bg);File receivedDir=new File(getFilesDir(),"received");lan=new LanTransport(receivedDir,this);lan.start();bt=new BluetoothTransport(receivedDir,this);if(db.getSetting("pin_hash","").isEmpty())home();else pinGate();}
@@ -36,7 +36,7 @@ public class MainActivity extends Activity implements LanTransport.Listener, Blu
     private TextView text(String s,int z,int c,boolean bold){TextView t=new TextView(this);t.setText(s);t.setTextSize(z);t.setTextColor(c);t.setTypeface(Typeface.create("sans-serif",bold?1:0));return t;}
     private LinearLayout.LayoutParams lp(int w,int h){return new LinearLayout.LayoutParams(w,h);}
     private void frame(String sub){
-        root=new LinearLayout(this);root.setOrientation(1);root.setPadding(dp(14),dp(12),dp(14),dp(10));root.setBackgroundColor(Color.rgb(11,18,25));
+        root=new LinearLayout(this);root.setOrientation(1);root.setPadding(dp(12),dp(10),dp(12),dp(8));root.setBackgroundColor(Color.rgb(11,18,25));
         LinearLayout top=new LinearLayout(this);top.setGravity(Gravity.CENTER_VERTICAL);
         ImageView logo=new ImageView(this);String logoPath=db.getSetting("app_logo_path","");
         if(!logoPath.isEmpty()&&new File(logoPath).exists())logo.setImageBitmap(BitmapFactory.decodeFile(logoPath));else logo.setImageResource(android.R.drawable.sym_def_app_icon);
@@ -48,13 +48,13 @@ public class MainActivity extends Activity implements LanTransport.Listener, Blu
         View divider=new View(this);divider.setBackgroundColor(Color.rgb(38,52,61));LinearLayout.LayoutParams dl=lp(-1,dp(1));dl.topMargin=dp(8);dl.bottomMargin=dp(8);root.addView(divider,dl);
         body=new LinearLayout(this);body.setOrientation(1);root.addView(body,new LinearLayout.LayoutParams(-1,0,1));setContentView(root);
     }
-    private void button(LinearLayout p,String s,Runnable r){TextView b=text(s,14,Color.WHITE,true);b.setGravity(17);b.setPadding(dp(12),dp(13),dp(12),dp(13));b.setBackground(shape(Color.rgb(48,20,32),red));LinearLayout.LayoutParams q=lp(-1,-2);q.bottomMargin=dp(8);p.addView(b,q);b.setOnClickListener(v->r.run());}
+    private void button(LinearLayout p,String s,Runnable r){TextView b=text(s,14,Color.WHITE,true);b.setGravity(17);b.setPadding(dp(12),dp(13),dp(12),dp(13));b.setBackground(shape(Color.rgb(32,44,52),Color.rgb(32,44,52)));LinearLayout.LayoutParams q=lp(-1,-2);q.bottomMargin=dp(8);p.addView(b,q);b.setOnClickListener(v->r.run());}
     private EditText field(String hint){EditText e=new EditText(this);e.setSingleLine(true);e.setTextColor(Color.WHITE);e.setHintTextColor(muted);e.setHint(hint);e.setPadding(dp(12),0,dp(12),0);e.setBackground(shape(panel,Color.rgb(80,45,60)));return e;}
     private void home(){
         chatId=-1;frame("آفلاین • اتصال فقط در شبکهٔ محلی");
         EditText q=field("جست‌وجوی گفت‌وگو");body.addView(q,lp(-1,dp(48)));
         ScrollView sv=new ScrollView(this);LinearLayout list=new LinearLayout(this);list.setOrientation(1);sv.addView(list);body.addView(sv,new LinearLayout.LayoutParams(-1,0,1));
-        Runnable refresh=()->{list.removeAllViews();for(LocalStore.Chat c:db.getChats(q.getText().toString())){TextView row=text((c.group?"▣  ":"●  ")+c.title+"\n"+c.lastMessage,15,Color.WHITE,true);row.setPadding(dp(14),dp(14),dp(14),dp(14));row.setBackground(shape(panel,red));LinearLayout.LayoutParams p=lp(-1,-2);p.bottomMargin=dp(8);list.addView(row,p);row.setOnClickListener(v->open(c.id,c.title));}};
+        Runnable refresh=()->{list.removeAllViews();for(LocalStore.Chat c:db.getChats(q.getText().toString())){TextView row=text((c.group?"▣  ":"●  ")+c.title+"\n"+c.lastMessage,15,Color.WHITE,true);row.setPadding(dp(14),dp(14),dp(14),dp(14));row.setBackground(shape(panel,panel));LinearLayout.LayoutParams p=lp(-1,-2);p.bottomMargin=dp(8);list.addView(row,p);row.setOnClickListener(v->open(c.id,c.title));}};
         refresh.run();q.addTextChangedListener(new android.text.TextWatcher(){public void beforeTextChanged(CharSequence s,int a,int c,int f){}public void onTextChanged(CharSequence s,int a,int b,int c){refresh.run();}public void afterTextChanged(android.text.Editable e){}});
         button(body,"＋ گفت‌وگوی جدید",()->newChat(false));button(body,"＋ ساخت گروه محلی",()->newChat(true));button(body,"⇄ ارسال با Wi‑Fi / نقطهٔ اتصال",()->connectDialog());button(body,"ᛒ اتصال با Bluetooth",()->bluetoothConnect());button(body,"فعال‌سازی دریافت Bluetooth",()->enableBluetoothReceive());button(body,"⚙ تنظیمات و امنیت",()->settings());
         body.addView(text("IP این گوشی در شبکه محلی: "+localIpAddress(),12,Color.WHITE,true));body.addView(text("برای ارتباط، هر دو گوشی باید روی یک Wi‑Fi یا نقطهٔ اتصال باشند. در گوشی مقصد نیز NEKROS PRIVATE باید باز باشد.",12,muted,false));
@@ -70,7 +70,7 @@ public class MainActivity extends Activity implements LanTransport.Listener, Blu
         chatId=id;chatTitle=title;frame("گفت‌وگوی محلی • "+title);
         LinearLayout head=new LinearLayout(this);TextView back=text("‹",30,red,true);head.addView(back,lp(dp(38),dp(44)));back.setOnClickListener(v->home());head.addView(text(title,18,Color.WHITE,true));body.addView(head);
         ScrollView sv=new ScrollView(this);LinearLayout msgs=new LinearLayout(this);msgs.setOrientation(1);sv.addView(msgs);body.addView(sv,new LinearLayout.LayoutParams(-1,0,1));
-        for(LocalStore.Message m:db.getMessages(id)){TextView bubble=text((m.body.isEmpty()?"پیوست":m.body)+(m.attachment==null?"":"\n📎 "+new File(m.attachment).getName()),14,Color.WHITE,false);bubble.setPadding(dp(13),dp(10),dp(13),dp(10));bubble.setBackground(shape(m.outgoing?Color.rgb(85,22,40):panel,m.outgoing?red:Color.DKGRAY));if(m.attachment!=null){String attachmentPath=m.attachment;bubble.setOnClickListener(v->openAttachment(attachmentPath));}LinearLayout line=new LinearLayout(this);line.setGravity(m.outgoing?Gravity.RIGHT:Gravity.LEFT);line.addView(bubble);LinearLayout.LayoutParams p=lp(-1,-2);p.bottomMargin=dp(7);msgs.addView(line,p);}
+        for(LocalStore.Message m:db.getMessages(id)){TextView bubble=text((m.body.isEmpty()?"پیوست":m.body)+(m.attachment==null?"":"\n📎 "+new File(m.attachment).getName()),14,Color.WHITE,false);bubble.setPadding(dp(13),dp(10),dp(13),dp(10));bubble.setBackground(shape(m.outgoing?Color.rgb(0,92,75):panel,m.outgoing?red:Color.rgb(38,52,61)));if(m.attachment!=null){String attachmentPath=m.attachment;bubble.setOnClickListener(v->openAttachment(attachmentPath));}LinearLayout line=new LinearLayout(this);line.setGravity(m.outgoing?Gravity.RIGHT:Gravity.LEFT);line.addView(bubble);LinearLayout.LayoutParams p=lp(-1,-2);p.bottomMargin=dp(7);msgs.addView(line,p);}
         LinearLayout compose=new LinearLayout(this);EditText input=field("پیام...");compose.addView(input,new LinearLayout.LayoutParams(0,dp(48),1));TextView send=text("ارسال",14,Color.WHITE,true);send.setGravity(17);send.setBackground(shape(red,red));compose.addView(send,lp(dp(65),dp(48)));send.setOnClickListener(v->{String message=input.getText().toString().trim();if(!message.isEmpty())sendInChat(message);});
         body.addView(compose);button(body,"＋ انتخاب و ذخیرهٔ پیوست روی این گوشی",()->pickFile());button(body,"🎙 ضبط یادداشت صوتی",()->recordVoice());
     }
