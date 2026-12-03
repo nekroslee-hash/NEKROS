@@ -46,7 +46,7 @@ public final class P2pUdpDiscovery {
             while(all.hasMoreElements()){
                 NetworkInterface ni=all.nextElement();
                 try{
-                    if(!ni.isUp()||ni.isLoopback())continue;
+                    if(!ni.isUp()||ni.isLoopback()||!ni.getName().startsWith("p2p"))continue;
                     for(InterfaceAddress ia:ni.getInterfaceAddresses()){
                         InetAddress b=ia.getBroadcast();if(b==null)continue;
                         byte[] bytes=("NEKROS-P2P|"+deviceId+"|"+name).getBytes(StandardCharsets.UTF_8);
