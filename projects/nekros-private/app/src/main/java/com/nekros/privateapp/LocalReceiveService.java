@@ -85,6 +85,13 @@ public final class LocalReceiveService extends Service implements LanTransport.L
         if(Build.VERSION.SDK_INT>=33)registerReceiver(p2pReceiver,filter,Context.RECEIVER_EXPORTED);else registerReceiver(p2pReceiver,filter);
         receiverRegistered=true;
     }
+    private void searchForPeers(){
+        if(p2p==null||channel==null||!hasP2pPermission()){status("مجوز Wi-Fi Direct لازم است");return;}
+        try{p2p.removeGroup(channel,new WifiP2pManager.ActionListener(){
+            public void onSuccess(){discover();}
+            public void onFailure(int reason){discover();}
+        });}catch(SecurityException e){status("مجوز Wi-Fi Direct لازم است");}
+    }
     private void discover(){
         if(p2p==null||channel==null||!hasP2pPermission())return;
         try{p2p.discoverPeers(channel,new WifiP2pManager.ActionListener(){
@@ -129,7 +136,7 @@ public final class LocalReceiveService extends Service implements LanTransport.L
     private void status(String value){Intent out=new Intent(ACTION_STATUS);out.setPackage(getPackageName());out.putExtra("status",value);sendBroadcast(out);}
     @Override public int onStartCommand(Intent intent,int flags,int startId){
         if(intent!=null){String action=intent.getAction();
-            if(ACTION_DISCOVER.equals(action))discover();
+            if(ACTION_DISCOVER.equals(action))searchForPeers();
             else if(ACTION_CONNECT.equals(action))connect(intent.getStringExtra(EXTRA_ADDRESS));
         }
         return START_STICKY;
