@@ -120,11 +120,16 @@ public class MainActivity extends Activity implements LanTransport.Listener, Blu
         }
     }
     private void enableBluetoothReceive(){
-        if(BluetoothAdapter.getDefaultAdapter()==null){Toast.makeText(this,"این گوشی Bluetooth ندارد",Toast.LENGTH_LONG).show();return;}
+        BluetoothAdapter adapter=BluetoothAdapter.getDefaultAdapter();
+        if(adapter==null){Toast.makeText(this,"این گوشی Bluetooth ندارد",Toast.LENGTH_LONG).show();return;}
         if(Build.VERSION.SDK_INT>=31&&checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT)!=PackageManager.PERMISSION_GRANTED){
-            requestPermissions(new String[]{Manifest.permission.BLUETOOTH_CONNECT},REQUEST_BT_CONNECT);return;
+            requestPermissions(new String[]{Manifest.permission.BLUETOOTH_CONNECT},REQUEST_BT_RECEIVE);return;
         }
-        try{bt.start();}catch(Exception e){Toast.makeText(this,"فعال‌سازی دریافت Bluetooth ناموفق بود",Toast.LENGTH_LONG).show();}
+        try{
+            if(!adapter.isEnabled()){startActivityForResult(new Intent(BluetoothAdapter.ACTION_REQUEST_ENABLE),REQUEST_BT_ENABLE);return;}
+            bt.start();
+        }catch(SecurityException e){Toast.makeText(this,"مجوز Bluetooth لازم است",Toast.LENGTH_LONG).show();}
+        catch(Exception e){Toast.makeText(this,"فعال‌سازی دریافت Bluetooth ناموفق بود",Toast.LENGTH_LONG).show();}
     }
     private void sendFileDialog(File file,String displayName){
         String[] options={"ارسال با Wi‑Fi / نقطه اتصال","ارسال با Bluetooth"};
