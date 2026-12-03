@@ -119,12 +119,34 @@ public class MainActivity extends Activity implements LanTransport.Listener, Blu
         }).show();
     }
     private void open(long id,String title){
-        chatId=id;chatTitle=title;frame("گفت‌وگوی محلی • "+title);
-        LinearLayout head=new LinearLayout(this);TextView back=text("‹",30,red,true);head.addView(back,lp(dp(38),dp(44)));back.setOnClickListener(v->home());head.addView(text(title,18,Color.WHITE,true));body.addView(head);
-        ScrollView sv=new ScrollView(this);LinearLayout msgs=new LinearLayout(this);msgs.setOrientation(1);sv.addView(msgs);body.addView(sv,new LinearLayout.LayoutParams(-1,0,1));
-        for(LocalStore.Message m:db.getMessages(id)){TextView bubble=text((m.body.isEmpty()?"پیوست":m.body)+(m.attachment==null?"":"\n📎 "+new File(m.attachment).getName()),14,Color.WHITE,false);bubble.setPadding(dp(13),dp(10),dp(13),dp(10));bubble.setBackground(shape(m.outgoing?Color.rgb(0,92,75):panel,m.outgoing?red:Color.rgb(38,52,61)));if(m.attachment!=null){String attachmentPath=m.attachment;bubble.setOnClickListener(v->openAttachment(attachmentPath));}LinearLayout line=new LinearLayout(this);line.setGravity(m.outgoing?Gravity.RIGHT:Gravity.LEFT);line.addView(bubble);LinearLayout.LayoutParams p=lp(-1,-2);p.bottomMargin=dp(7);msgs.addView(line,p);}
-        LinearLayout compose=new LinearLayout(this);EditText input=field("پیام...");compose.addView(input,new LinearLayout.LayoutParams(0,dp(48),1));TextView send=text("ارسال",14,Color.WHITE,true);send.setGravity(17);send.setBackground(shape(red,red));compose.addView(send,lp(dp(65),dp(48)));send.setOnClickListener(v->{String message=input.getText().toString().trim();if(!message.isEmpty())sendInChat(message);});
-        body.addView(compose);button(body,"＋ انتخاب و ذخیرهٔ پیوست روی این گوشی",()->pickFile());button(body,"🎙 ضبط یادداشت صوتی",()->recordVoice());
+        chatId=id;chatTitle=title;
+        root=new LinearLayout(this);root.setOrientation(1);root.setPadding(0,0,0,0);root.setBackgroundColor(Color.rgb(29,30,34));
+        LinearLayout header=new LinearLayout(this);header.setGravity(Gravity.CENTER_VERTICAL);header.setPadding(dp(8),dp(5),dp(12),dp(5));header.setBackgroundColor(Color.rgb(35,36,41));
+        TextView back=text("‹",34,Color.WHITE,true);back.setGravity(Gravity.CENTER);header.addView(back,lp(dp(42),dp(52)));back.setOnClickListener(v->home());
+        header.addView(avatarView(id,title,44),lp(dp(44),dp(44)));
+        LinearLayout identity=new LinearLayout(this);identity.setOrientation(1);identity.setPadding(dp(10),0,0,0);identity.addView(text(title,17,Color.WHITE,true));identity.addView(text("اتصال محلی",11,Color.LTGRAY,false));header.addView(identity,new LinearLayout.LayoutParams(0,-2,1));
+        TextView more=text("⋮",28,Color.WHITE,true);more.setGravity(Gravity.CENTER);header.addView(more,lp(dp(38),dp(48)));more.setOnClickListener(v->new AlertDialog.Builder(this).setItems(new String[]{"تغییر نام مخاطب","تغییر عکس مخاطب","اتصال نزدیک / تغییر دستگاه"},(d,w)->{if(w==0)renameChat(id,title);else if(w==1)chooseChatAvatar(id);else connectNearby();}).show());
+        root.addView(header);
+        body=new LinearLayout(this);body.setOrientation(1);root.addView(body,new LinearLayout.LayoutParams(-1,0,1));
+        ScrollView sv=new ScrollView(this);sv.setFillViewport(true);LinearLayout msgs=new LinearLayout(this);msgs.setOrientation(1);msgs.setPadding(dp(10),dp(12),dp(10),dp(12));sv.addView(msgs);body.addView(sv,new LinearLayout.LayoutParams(-1,0,1));
+        for(LocalStore.Message m:db.getMessages(id)){
+            TextView bubble=text((m.body==null||m.body.isEmpty()?"پیوست":m.body)+(m.attachment==null?"":"\n📎 "+new File(m.attachment).getName()),15,Color.WHITE,false);
+            bubble.setMaxWidth(dp(280));bubble.setPadding(dp(14),dp(10),dp(14),dp(10));bubble.setBackground(shape(m.outgoing?Color.rgb(0,104,82):Color.rgb(49,50,56),m.outgoing?Color.rgb(0,145,112):Color.rgb(65,66,72)));
+            if(m.attachment!=null){String attachmentPath=m.attachment;bubble.setOnClickListener(v->openAttachment(attachmentPath));}
+            LinearLayout line=new LinearLayout(this);line.setGravity(m.outgoing?Gravity.RIGHT:Gravity.LEFT);line.addView(bubble);LinearLayout.LayoutParams p=lp(-1,-2);p.bottomMargin=dp(8);msgs.addView(line,p);
+        }
+        sv.post(()->sv.fullScroll(View.FOCUS_DOWN));
+        LinearLayout compose=new LinearLayout(this);compose.setGravity(Gravity.CENTER_VERTICAL);compose.setPadding(dp(8),dp(7),dp(8),dp(7));compose.setBackgroundColor(Color.rgb(35,36,41));
+        TextView attach=text("＋",27,Color.rgb(0,160,245),true);attach.setGravity(Gravity.CENTER);compose.addView(attach,lp(dp(42),dp(46)));attach.setOnClickListener(v->pickFile());
+        EditText input=field("پیام...");input.setSingleLine(true);input.setBackground(shape(Color.rgb(49,50,56),Color.rgb(65,66,72)));compose.addView(input,new LinearLayout.LayoutParams(0,dp(46),1));
+        TextView voice=text("🎙",21,Color.WHITE,true);voice.setGravity(Gravity.CENTER);compose.addView(voice,lp(dp(44),dp(46)));voice.setOnClickListener(v->recordVoice());
+        TextView send=text("➤",24,Color.WHITE,true);send.setGravity(Gravity.CENTER);send.setBackground(shape(Color.rgb(0,150,220),Color.rgb(0,150,220)));compose.addView(send,lp(dp(46),dp(46)));send.setOnClickListener(v->{String message=input.getText().toString().trim();if(!message.isEmpty())sendInChat(message);});
+        body.addView(compose);
+        setContentView(root);
+    }
+    private void renameChat(long id,String old){
+        EditText name=field("نام مخاطب");name.setText(old);
+        new AlertDialog.Builder(this).setTitle("تغییر نام محلی مخاطب").setView(name).setNegativeButton("لغو",null).setPositiveButton("ذخیره",(d,w)->{String n=name.getText().toString().trim();if(!n.isEmpty()){db.renameChat(id,n);open(id,n);}}).show();
     }
     private String localIpAddress(){
         try{
