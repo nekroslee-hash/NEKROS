@@ -12,6 +12,7 @@ public final class P2pUdpDiscovery {
     private final String deviceId=UUID.randomUUID().toString();
     private final Listener listener;
     private final AtomicBoolean running=new AtomicBoolean(false);
+    private final Set<String> seenPeers=Collections.synchronizedSet(new HashSet<>());
     private DatagramSocket socket;
     private Thread thread;
     public P2pUdpDiscovery(String name,Listener listener){this.name=name==null?"NEKROS":name.replace("|"," ").replace("\n"," ");this.listener=listener;}
@@ -30,7 +31,8 @@ public final class P2pUdpDiscovery {
                         if(data.startsWith("NEKROS-P2P|")){
                             String[] parts=data.split("\\|",3);
                             if(parts.length>=3&&!deviceId.equals(parts[1])&&!packet.getAddress().isLoopbackAddress()){
-                                listener.onPeer(parts[2],packet.getAddress().getHostAddress());
+                                String host=packet.getAddress().getHostAddress();
+                                if(seenPeers.add(host))listener.onPeer(parts[2],host);
                             }
                         }
                     }catch(SocketTimeoutException ignored){}
