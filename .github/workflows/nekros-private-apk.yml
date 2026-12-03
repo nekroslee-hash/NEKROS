@@ -47,3 +47,5 @@ jobs:
 # Verify Wi-Fi Direct integration after resource XML correction
 
 # Rebuild after background notifications and Wi-Fi Direct receiver-mode changes
+
+# Rebuild after fixing calendar icon vector XML
