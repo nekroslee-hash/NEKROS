@@ -56,7 +56,7 @@ public final class CallSignalServer {
                 Notification.Builder builder = Build.VERSION.SDK_INT >= 26
                     ? new Notification.Builder(context, "nekros_messages")
                     : new Notification.Builder(context);
-                Notification n = builder.setSmallIcon(android.R.drawable.sym_call_incoming)
+                Notification n = builder.setSmallIcon(android.R.drawable.ic_menu_call)
                     .setContentTitle("تماس ورودی از " + data.optString("peer", "مخاطب"))
                     .setContentText(data.optBoolean("video", false) ? "تماس تصویری" : "تماس صوتی")
                     .setCategory(Notification.CATEGORY_CALL).setAutoCancel(true).setContentIntent(pi).build();
