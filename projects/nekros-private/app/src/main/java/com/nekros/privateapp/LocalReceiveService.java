@@ -10,6 +10,7 @@ import java.util.*;
 
 public final class LocalReceiveService extends Service implements LanTransport.Listener {
     public static final String ACTION_INCOMING="com.nekros.privateapp.INCOMING";
+    public static final String ACTION_OUTBOX_UPDATED="com.nekros.privateapp.OUTBOX_UPDATED";
     public static final String ACTION_DISCOVER="com.nekros.privateapp.P2P_DISCOVER";
     public static final String ACTION_CONNECT="com.nekros.privateapp.P2P_CONNECT";
     public static final String ACTION_PEERS="com.nekros.privateapp.P2P_PEERS";
@@ -26,7 +27,6 @@ public final class LocalReceiveService extends Service implements LanTransport.L
     private WifiP2pManager.Channel channel;
     private BroadcastReceiver p2pReceiver;
     private P2pUdpDiscovery udp;
-    private CallSignalServer callSignals;
     private boolean receiverRegistered=false;
 
     @Override public void onCreate(){
@@ -39,7 +39,6 @@ public final class LocalReceiveService extends Service implements LanTransport.L
             .setContentText("دریافت محلی فعال است").setSmallIcon(android.R.drawable.stat_notify_sync_noanim).setOngoing(true).build();
         startForeground(47822,notification);
         lan=new LanTransport(new File(getFilesDir(),"received"),this);lan.start();
-        callSignals=new CallSignalServer(this);callSignals.start();
         p2p=(WifiP2pManager)getSystemService(Context.WIFI_P2P_SERVICE);
         if(p2p!=null)channel=p2p.initialize(this,getMainLooper(),null);
         registerP2pReceiver();
@@ -55,7 +54,7 @@ public final class LocalReceiveService extends Service implements LanTransport.L
         String title=file?"فایل جدید از "+peer:"پیام جدید از "+peer;
         Notification.Builder builder=Build.VERSION.SDK_INT>=26?new Notification.Builder(this,MESSAGE_CHANNEL):new Notification.Builder(this);
         Notification n=builder.setSmallIcon(android.R.drawable.stat_notify_chat).setContentTitle(title).setContentText(body==null||body.isEmpty()?(file?"یک فایل دریافت شد":"پیام جدید دریافت شد"):body).setAutoCancel(true).setContentIntent(pending).build();
-        NotificationManager manager=(NotificationManager)getSystemService(NOTIFICATION_SERVICE);if(manager!=null)manager.notify((int)(System.currentTimeMillis()&0x7fffffff),n);
+        NotificationManager manager=(NotificationManager)getSystemService(NOTIFICATION_SERVICE);if(manager!=null)manager.notify(peer.hashCode() ^ 0x4e4b0000,n);
     }
     private void createReceiverGroup(){
         if(p2p==null||channel==null||!hasP2pPermission())return;
@@ -144,16 +143,16 @@ public final class LocalReceiveService extends Service implements LanTransport.L
         return START_STICKY;
     }
     @Override public void onMessage(String peer,String message){
-        long id=db.ensureChat(peer);db.addMessage(id,message,false,null);showIncomingNotification(peer,message,false);
+        long id=db.ensureChat(peer);db.setPeerAlias(id,peer);db.addMessage(id,message,false,null);showIncomingNotification(peer,message,false);
         Intent event=new Intent(ACTION_INCOMING);event.setPackage(getPackageName());event.putExtra("peer",peer);sendBroadcast(event);
     }
     @Override public void onFile(String peer,File file){
-        long id=db.ensureChat(peer);db.addMessage(id,"فایل دریافت شد",false,file.getAbsolutePath());showIncomingNotification(peer,file.getName(),true);
+        long id=db.ensureChat(peer);db.setPeerAlias(id,peer);db.addMessage(id,"فایل دریافت شد",false,file.getAbsolutePath());showIncomingNotification(peer,file.getName(),true);
         Intent event=new Intent(ACTION_INCOMING);event.setPackage(getPackageName());event.putExtra("peer",peer);sendBroadcast(event);
     }
     @Override public void onState(String state){status(state);}
     @Override public void onDestroy(){
-        if(lan!=null)lan.stop();if(udp!=null)udp.stop();if(callSignals!=null)callSignals.stop();
+        if(lan!=null)lan.stop();if(udp!=null)udp.stop();
         if(receiverRegistered&&p2pReceiver!=null){try{unregisterReceiver(p2pReceiver);}catch(Exception ignored){}}
         if(db!=null)db.close();super.onDestroy();
     }
