@@ -145,7 +145,8 @@ public class MainActivity extends Activity implements LanTransport.Listener, Blu
     private void pickFile(){Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT);i.setType("*/*");i.addCategory(Intent.CATEGORY_OPENABLE);startActivityForResult(i,PICK_FILE);}
     @Override protected void onActivityResult(int req,int res,Intent data){
         super.onActivityResult(req,res,data);
-        if(req==REQUEST_BT_ENABLE&&res==RESULT_OK){enableBluetoothReceive();return;}\n        if(req==REQUEST_BT_ENABLE_SEND&&res==RESULT_OK){bluetoothConnect();return;}
+        if(req==REQUEST_BT_ENABLE&&res==RESULT_OK){enableBluetoothReceive();return;}
+        if(req==REQUEST_BT_ENABLE_SEND&&res==RESULT_OK){bluetoothConnect();return;}
         if(req==PICK_FILE&&res==RESULT_OK&&data!=null&&data.getData()!=null&&chatId>0){
             Uri uri=data.getData();
             String name="attachment_"+System.currentTimeMillis();
