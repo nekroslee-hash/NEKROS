@@ -2,8 +2,6 @@ package com.nekros.privateapp;
 
 import android.content.Context;
 import androidx.annotation.NonNull;
-import androidx.work.Constraints;
-import androidx.work.NetworkType;
 import androidx.work.OneTimeWorkRequest;
 import androidx.work.WorkManager;
 import androidx.work.Worker;
@@ -40,8 +38,10 @@ public final class OutboxWorker extends Worker {
         }finally{db.close();}
     }
     public static void schedule(Context context){
-        Constraints constraints=new Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build();
-        OneTimeWorkRequest request=new OneTimeWorkRequest.Builder(OutboxWorker.class).setConstraints(constraints).setBackoffCriteria(androidx.work.BackoffPolicy.LINEAR,30,TimeUnit.SECONDS).build();
+        // Wi-Fi Direct is a local peer-to-peer network and may not be reported as
+        // NetworkType.CONNECTED. Do not gate the outbox on internet connectivity.
+        OneTimeWorkRequest request=new OneTimeWorkRequest.Builder(OutboxWorker.class)
+            .setBackoffCriteria(androidx.work.BackoffPolicy.LINEAR,15,TimeUnit.SECONDS).build();
         WorkManager.getInstance(context.getApplicationContext()).enqueueUniqueWork("nekros-private-outbox",ExistingWorkPolicy.APPEND_OR_REPLACE,request);
     }
 }
