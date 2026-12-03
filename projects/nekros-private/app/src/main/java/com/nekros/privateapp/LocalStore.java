@@ -26,6 +26,7 @@ public class LocalStore extends SQLiteOpenHelper {
         try(Cursor c=getReadableDatabase().rawQuery("SELECT _id FROM chats WHERE title=? LIMIT 1",new String[]{title})){if(c.moveToFirst())return c.getLong(0);}
         return createChat(title,false);
     }
+    public void renameChat(long id,String title){ContentValues v=new ContentValues();v.put("title",title);getWritableDatabase().update("chats",v,"_id=?",new String[]{String.valueOf(id)});}
     public void addMessage(long id,String body,boolean outgoing,String attachment){
         SQLiteDatabase d=getWritableDatabase();ContentValues v=new ContentValues();v.put("chat_id",id);v.put("body",body==null?"":body);v.put("created_at",System.currentTimeMillis());v.put("outgoing",outgoing?1:0);v.put("attachment",attachment);d.insert("messages",null,v);
         ContentValues c=new ContentValues();c.put("updated_at",System.currentTimeMillis());d.update("chats",c,"_id=?",new String[]{String.valueOf(id)});
