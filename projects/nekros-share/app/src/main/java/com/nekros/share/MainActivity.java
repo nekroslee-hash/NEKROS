@@ -492,7 +492,7 @@ public class MainActivity extends Activity {
             } catch (Exception ignored) {
             }
 
-            String safeName = file.name.replace("\"", "_").replace("\r", "_").replace("\n", "_");
+            String safeName = file.name.replaceAll("[^A-Za-z0-9._ -]", "_");
             String encodedName = URLEncoder.encode(file.name, "UTF-8").replace("+", "%20");
             String disposition = "attachment; filename=\"" + safeName + "\"; filename*=UTF-8''" + encodedName;
             writeHeaders(output, "200 OK", mime, length, disposition);
