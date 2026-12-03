@@ -19,6 +19,7 @@ public final class LocalReceiveService extends Service implements LanTransport.L
     public static final String EXTRA_HOST="peer_host";
     public static final String EXTRA_NAME="peer_name";
     private static final String CHANNEL="nekros_local_receive";
+    private static final String MESSAGE_CHANNEL="nekros_messages";
     private LanTransport lan;
     private LocalStore db;
     private WifiP2pManager p2p;
@@ -40,10 +41,26 @@ public final class LocalReceiveService extends Service implements LanTransport.L
         p2p=(WifiP2pManager)getSystemService(Context.WIFI_P2P_SERVICE);
         if(p2p!=null)channel=p2p.initialize(this,getMainLooper(),null);
         registerP2pReceiver();
-        discover();
+        createReceiverGroup();
     }
     private void createChannel(){
-        if(Build.VERSION.SDK_INT>=26){NotificationManager manager=getSystemService(NotificationManager.class);if(manager!=null)manager.createNotificationChannel(new NotificationChannel(CHANNEL,"دریافت محلی NEKROS",NotificationManager.IMPORTANCE_LOW));}
+        if(Build.VERSION.SDK_INT>=26){NotificationManager manager=getSystemService(NotificationManager.class);if(manager!=null){manager.createNotificationChannel(new NotificationChannel(CHANNEL,"دریافت محلی NEKROS",NotificationManager.IMPORTANCE_LOW));manager.createNotificationChannel(new NotificationChannel(MESSAGE_CHANNEL,"پیام‌های NEKROS",NotificationManager.IMPORTANCE_DEFAULT));}}
+    }
+    private void showIncomingNotification(String peer,String body,boolean file){
+        if(Build.VERSION.SDK_INT>=33&&checkSelfPermission("android.permission.POST_NOTIFICATIONS")!=PackageManager.PERMISSION_GRANTED)return;
+        Intent open=new Intent(this,MainActivity.class);open.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_CLEAR_TOP);
+        PendingIntent pending=PendingIntent.getActivity(this,0,open,PendingIntent.FLAG_UPDATE_CURRENT|(Build.VERSION.SDK_INT>=23?PendingIntent.FLAG_IMMUTABLE:0));
+        String title=file?"فایل جدید از "+peer:"پیام جدید از "+peer;
+        Notification.Builder builder=Build.VERSION.SDK_INT>=26?new Notification.Builder(this,MESSAGE_CHANNEL):new Notification.Builder(this);
+        Notification n=builder.setSmallIcon(android.R.drawable.stat_notify_chat).setContentTitle(title).setContentText(body==null||body.isEmpty()?(file?"یک فایل دریافت شد":"پیام جدید دریافت شد"):body).setAutoCancel(true).setContentIntent(pending).build();
+        NotificationManager manager=(NotificationManager)getSystemService(NOTIFICATION_SERVICE);if(manager!=null)manager.notify((int)(System.currentTimeMillis()&0x7fffffff),n);
+    }
+    private void createReceiverGroup(){
+        if(p2p==null||channel==null||!hasP2pPermission())return;
+        try{p2p.createGroup(channel,new WifiP2pManager.ActionListener(){
+            public void onSuccess(){status("حالت دریافت مستقیم فعال شد؛ گوشی برای اتصال نزدیک آماده است");}
+            public void onFailure(int reason){status("آماده‌سازی دریافت مستقیم انجام نشد ("+reason+")؛ جست‌وجو همچنان فعال است");discover();}
+        });}catch(SecurityException e){status("مجوز Wi-Fi Direct لازم است");}
     }
     private boolean hasP2pPermission(){
         if(Build.VERSION.SDK_INT>=33)return checkSelfPermission("android.permission.NEARBY_WIFI_DEVICES")==PackageManager.PERMISSION_GRANTED;
@@ -118,11 +135,11 @@ public final class LocalReceiveService extends Service implements LanTransport.L
         return START_STICKY;
     }
     @Override public void onMessage(String peer,String message){
-        long id=db.ensureChat(peer);db.addMessage(id,message,false,null);
+        long id=db.ensureChat(peer);db.addMessage(id,message,false,null);showIncomingNotification(peer,message,false);
         Intent event=new Intent(ACTION_INCOMING);event.setPackage(getPackageName());event.putExtra("peer",peer);sendBroadcast(event);
     }
     @Override public void onFile(String peer,File file){
-        long id=db.ensureChat(peer);db.addMessage(id,"فایل دریافت شد",false,file.getAbsolutePath());
+        long id=db.ensureChat(peer);db.addMessage(id,"فایل دریافت شد",false,file.getAbsolutePath());showIncomingNotification(peer,file.getName(),true);
         Intent event=new Intent(ACTION_INCOMING);event.setPackage(getPackageName());event.putExtra("peer",peer);sendBroadcast(event);
     }
     @Override public void onState(String state){status(state);}
