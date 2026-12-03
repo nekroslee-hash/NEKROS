@@ -53,7 +53,7 @@ public final class LocalReceiveService extends Service implements LanTransport.L
         if(receiverRegistered||p2p==null)return;
         p2pReceiver=new BroadcastReceiver(){@Override public void onReceive(Context c,Intent i){
             String a=i.getAction();
-            if(WifiP2pManager.WIFI_P2P_PEERS_CHANGED_ACTION) .equals(a)) requestPeers();
+            if(WifiP2pManager.WIFI_P2P_PEERS_CHANGED_ACTION.equals(a)) requestPeers();
             else if(WifiP2pManager.WIFI_P2P_CONNECTION_CHANGED_ACTION.equals(a)) requestConnection();
             else if(WifiP2pManager.WIFI_P2P_STATE_CHANGED_ACTION.equals(a)){
                 int state=i.getIntExtra(WifiP2pManager.EXTRA_WIFI_STATE,WifiP2pManager.WIFI_P2P_STATE_DISABLED);
