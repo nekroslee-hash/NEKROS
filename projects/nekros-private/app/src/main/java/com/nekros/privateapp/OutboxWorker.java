@@ -1,6 +1,7 @@
 package com.nekros.privateapp;
 
 import android.content.Context;
+import android.content.Intent;
 import androidx.annotation.NonNull;
 import androidx.work.OneTimeWorkRequest;
 import androidx.work.WorkManager;
@@ -32,6 +33,10 @@ public final class OutboxWorker extends Worker {
                             TransferProtocol.sendMessage(socket.getOutputStream(),item.displayName,item.body);
                         }
                         db.markOutgoingSent(item.id);
+                        Intent updated=new Intent(LocalReceiveService.ACTION_OUTBOX_UPDATED);
+                        updated.setPackage(getApplicationContext().getPackageName());
+                        updated.putExtra("chat_id",item.chatId);
+                        getApplicationContext().sendBroadcast(updated);
                     }catch(Exception e){return Result.retry();}
                 }
             }
