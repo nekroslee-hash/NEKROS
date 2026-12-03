@@ -9,16 +9,17 @@ Android 10+ native Java application. No phone number, email, account, cloud back
 - Optional PIN gate (PBKDF2-HMAC-SHA256 with random salt).
 - Open-document picker for local attachments.
 - Local voice-note recording.
-- A local TCP text-message receiver on port 47821 and manual-IP sender for phones on the same Wi-Fi/hotspot.
+- Local TCP text-message receiver and manual-IP sender for phones on the same Wi-Fi/hotspot.
+- Bluetooth Classic RFCOMM text transport for Android devices paired in system Bluetooth settings.
 - Black/red interface.
 
 ## Limitations — do not treat this alpha as secure or complete
 - The LAN text transport is not encrypted and is not end-to-end encrypted. Use only on a trusted network; do not send sensitive information.
-- The current sender flow is a basic connectivity scaffold and needs device-to-device validation.
+- Wi-Fi and Bluetooth text transfer are basic transports and still require real two-device validation.
 - Attachments and voice notes are stored locally; file/audio transfer between phones is not implemented.
 - Group chats are local records only; group synchronization is not implemented.
 - PIN protects the app screen only; it does not encrypt the SQLite database or files.
-- No calculator disguise, biometric unlock, automatic nearby discovery, delivery/read receipts, or message queue synchronization yet.
+- Bluetooth currently uses already-paired devices; automatic nearby discovery, file/audio transfer, delivery/read receipts, and message queue synchronization are not implemented.
 - Messages cannot reach a phone that is away/offline without a server relay.
 
 ## Build
