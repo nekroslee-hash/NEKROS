@@ -128,7 +128,7 @@ public class MainActivity extends Activity implements LanTransport.Listener, Blu
     private String initial(String s){return s==null||s.trim().isEmpty()?"?":s.trim().substring(0,1);}
     private void showMainMenu(){String[] items={"اتصال نزدیک با Zapya","گفت‌وگوی جدید","ساخت گروه محلی","تنظیمات و امنیت","فعال‌سازی دریافت Bluetooth"};new AlertDialog.Builder(this).setItems(items,(d,w)->{if(w==0)connectNearby();else if(w==1)newChat(false);else if(w==2)newChat(true);else if(w==3)settings();else enableBluetoothReceive();}).show();}
     private void showContacts(){new AlertDialog.Builder(this).setTitle("مخاطبین").setMessage("مخاطبین محلی از دستگاه‌های شناسایی‌شده ساخته می‌شوند. برای یافتن گوشی نزدیک، دکمهٔ اتصال را بزن.").setPositiveButton("اتصال نزدیک",(d,w)->connectNearby()).setNegativeButton("بستن",null).show();}
-    private void showCalls(){new AlertDialog.Builder(this).setTitle("تماس‌ها").setMessage("تماس صوتی و تصویری هنوز در این نسخه پیاده‌سازی نشده است.").setPositiveButton("باشه",null).show();}
+    private void showCalls(){new AlertDialog.Builder(this).setTitle("تماس صوتی و تصویری").setMessage("برای شروع تماس، گفت‌وگوی مخاطب را باز کن و آیکون تلفن یا دوربین را در بالای صفحه بزن. هر دو گوشی باید از طریق Wi-Fi Direct به هم متصل باشند.").setPositiveButton("باشه",null).show();}
     private void chooseChatAvatar(long id){pendingAvatarChatId=id;Intent pick=new Intent(Intent.ACTION_OPEN_DOCUMENT);pick.setType("image/*");pick.addCategory(Intent.CATEGORY_OPENABLE);startActivityForResult(pick,PICK_AVATAR);}
     private void connectNearby(){
         nearbyPeers.clear();
