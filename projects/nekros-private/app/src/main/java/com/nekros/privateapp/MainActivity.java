@@ -30,7 +30,34 @@ public class MainActivity extends Activity implements LanTransport.Listener, Blu
     private final int bg=Color.rgb(8,8,12),panel=Color.rgb(24,20,28),red=Color.rgb(0,168,132),muted=Color.rgb(174,165,180);
     private LocalStore db; private LanTransport lan; private BluetoothTransport bt; private LinearLayout root,body; private long chatId=-1; private String chatTitle="";
     private static final int PICK_FILE=41, REQUEST_BT_CONNECT=42, REQUEST_BT_ENABLE=43, REQUEST_BT_RECEIVE=44, REQUEST_BT_ENABLE_SEND=45, PICK_LOGO=46, PICK_AVATAR=47, PICK_PROFILE=48; private long lastBackPress=0; private boolean inSettings=false; private String pendingPin=""; private MediaRecorder recorder; private File voiceFile; private android.media.MediaPlayer voicePlayer; private long pendingAvatarChatId=-1; private NearbyDiscovery nearby;
-    @Override public void onCreate(Bundle b){super.onCreate(b);db=new LocalStore(this);getWindow().setStatusBarColor(bg);getWindow().setNavigationBarColor(bg);File receivedDir=new File(getFilesDir(),"received");lan=null;bt=new BluetoothTransport(receivedDir,this);nearby=new NearbyDiscovery(this,db.getSetting("display_name","کاربر"),peer->runOnUiThread(()->onNearbyPeer(peer)));if(Build.VERSION.SDK_INT>=26)startForegroundService(new Intent(this,LocalReceiveService.class));else startService(new Intent(this,LocalReceiveService.class));OutboxWorker.schedule(this);if(db.getSetting("pin_hash","").isEmpty())home();else pinGate();}
+    @Override public void onCreate(Bundle b){super.onCreate(b);db=new LocalStore(this);getWindow().setStatusBarColor(bg);getWindow().setNavigationBarColor(bg);File receivedDir=new File(getFilesDir(),"received");lan=null;bt=new BluetoothTransport(receivedDir,this);nearby=null;ensureP2pPermissions();OutboxWorker.schedule(this);if(db.getSetting("pin_hash","").isEmpty())home();else pinGate();}
+    private static final int REQUEST_P2P_PERMISSIONS=49;
+    private void ensureP2pPermissions(){
+        String permission=Build.VERSION.SDK_INT>=33?"android.permission.NEARBY_WIFI_DEVICES":Manifest.permission.ACCESS_FINE_LOCATION;
+        if(checkSelfPermission(permission)==PackageManager.PERMISSION_GRANTED){startReceiveService();return;}
+        requestPermissions(new String[]{permission},REQUEST_P2P_PERMISSIONS);
+    }
+    private void startReceiveService(){
+        Intent service=new Intent(this,LocalReceiveService.class);
+        if(Build.VERSION.SDK_INT>=26)startForegroundService(service);else startService(service);
+    }
+    @Override protected void onResume(){super.onResume();IntentFilter f=new IntentFilter();f.addAction(LocalReceiveService.ACTION_PEERS);f.addAction(LocalReceiveService.ACTION_PEER_FOUND);f.addAction(LocalReceiveService.ACTION_STATUS);try{if(Build.VERSION.SDK_INT>=33)registerReceiver(p2pEvents,f,Context.RECEIVER_NOT_EXPORTED);else registerReceiver(p2pEvents,f);p2pEventsRegistered=true;}catch(Exception ignored){}}
+    private boolean p2pEventsRegistered=false;
+    private final BroadcastReceiver p2pEvents=new BroadcastReceiver(){@Override public void onReceive(Context context,Intent intent){
+        String a=intent.getAction();
+        if(LocalReceiveService.ACTION_PEERS.equals(a))showP2pPeers(intent.getStringArrayListExtra("names"),intent.getStringArrayListExtra("addresses"));
+        else if(LocalReceiveService.ACTION_PEER_FOUND.equals(a))onP2pPeerFound(intent.getStringExtra(LocalReceiveService.EXTRA_NAME),intent.getStringExtra(LocalReceiveService.EXTRA_HOST));
+        else if(LocalReceiveService.ACTION_STATUS.equals(a)){String s=intent.getStringExtra("status");if(s!=null)Toast.makeText(MainActivity.this,s,Toast.LENGTH_SHORT).show();}
+    }};
+    @Override protected void onPause(){if(p2pEventsRegistered){try{unregisterReceiver(p2pEvents);}catch(Exception ignored){}p2pEventsRegistered=false;}super.onPause();}
+    private void onP2pPeerFound(String name,String host){
+        if(host==null||host.trim().isEmpty())return;
+        String alias=name==null||name.trim().isEmpty()?"گوشی نزدیک":name.trim();
+        long id=db.ensureChat(alias);db.setPeerIp(id,host);
+        Toast.makeText(this,"اتصال مستقیم آماده است: "+alias,Toast.LENGTH_LONG).show();
+        if(nearbyDialog!=null&&nearbyDialog.isShowing()){nearbyDialog.dismiss();nearbyDialog=null;}
+        if(chatId<0)open(id,alias);
+    }
     @Override public void onDestroy(){if(recorder!=null){try{recorder.stop();recorder.release();}catch(Exception ignored){}recorder=null;}if(lan!=null)lan.stop();if(bt!=null)bt.stop();if(voicePlayer!=null){try{voicePlayer.release();}catch(Exception ignored){}voicePlayer=null;}if(nearby!=null)nearby.stop();super.onDestroy();}
     private int dp(int n){return (int)(n*getResources().getDisplayMetrics().density+.5f);}
     private GradientDrawable shape(int c,int s){GradientDrawable d=new GradientDrawable();d.setColor(c);d.setCornerRadius(dp(14));d.setStroke(dp(1),s);return d;}
@@ -99,18 +126,27 @@ public class MainActivity extends Activity implements LanTransport.Listener, Blu
     private void showCalls(){new AlertDialog.Builder(this).setTitle("تماس‌ها").setMessage("تماس صوتی و تصویری هنوز در این نسخه پیاده‌سازی نشده است.").setPositiveButton("باشه",null).show();}
     private void chooseChatAvatar(long id){pendingAvatarChatId=id;Intent pick=new Intent(Intent.ACTION_OPEN_DOCUMENT);pick.setType("image/*");pick.addCategory(Intent.CATEGORY_OPENABLE);startActivityForResult(pick,PICK_AVATAR);}
     private void connectNearby(){
-        if(nearby==null)nearby=new NearbyDiscovery(this,db.getSetting("display_name","کاربر"),peer->runOnUiThread(()->onNearbyPeer(peer)));
         nearbyPeers.clear();
-        LinearLayout panel=new LinearLayout(this);panel.setOrientation(1);TextView status=text("در حال جست‌وجوی گوشی‌های نزدیک در همین Wi‑Fi یا نقطهٔ اتصال…",14,Color.WHITE,false);status.setPadding(dp(12),dp(12),dp(12),dp(12));panel.addView(status);
+        LinearLayout panel=new LinearLayout(this);panel.setOrientation(1);
+        TextView status=text("در حال جست‌وجوی گوشی‌های نزدیک با Wi-Fi Direct…",14,Color.WHITE,false);status.setPadding(dp(12),dp(12),dp(12),dp(12));panel.addView(status);
         nearbyList=new LinearLayout(this);nearbyList.setOrientation(1);panel.addView(nearbyList);
-        AlertDialog dialog=new AlertDialog.Builder(this).setTitle("اتصال نزدیک • NEKROS").setView(panel).setNegativeButton("بستن",(d,w)->nearby.stop()).create();nearbyDialog=dialog;dialog.setOnCancelListener(d->nearby.stop());dialog.show();nearby.start();
+        nearbyDialog=new AlertDialog.Builder(this).setTitle("اتصال مستقیم • NEKROS").setView(panel).setNegativeButton("بستن",null).create();nearbyDialog.setOnDismissListener(d->{nearbyList=null;});
+        nearbyDialog.show();
+        Intent i=new Intent(this,LocalReceiveService.class);i.setAction(LocalReceiveService.ACTION_DISCOVER);if(Build.VERSION.SDK_INT>=26)startForegroundService(i);else startService(i);
     }
-    private final java.util.ArrayList<NearbyDiscovery.Peer> nearbyPeers=new java.util.ArrayList<>();
+    private final java.util.ArrayList<String> nearbyPeers=new java.util.ArrayList<>();
     private LinearLayout nearbyList; private AlertDialog nearbyDialog;
-    private void onNearbyPeer(NearbyDiscovery.Peer peer){
-        if(peer==null||peer.host==null)return;for(NearbyDiscovery.Peer p:nearbyPeers)if(p.host.equals(peer.host))return;nearbyPeers.add(peer);if(nearbyList==null)return;
-        TextView item=text("●  "+peer.name+"\n     "+peer.host,16,Color.WHITE,true);item.setPadding(dp(14),dp(12),dp(14),dp(12));item.setBackground(shape(Color.rgb(38,39,44),Color.rgb(0,150,220)));LinearLayout.LayoutParams p=lp(-1,-2);p.bottomMargin=dp(7);nearbyList.addView(item,p);
-        item.setOnClickListener(v->{nearby.stop();if(nearbyDialog!=null)nearbyDialog.dismiss();String alias=peer.name==null||peer.name.isEmpty()?"دستگاه نزدیک":peer.name;long id=db.ensureChat(alias);db.setPeerIp(id,peer.host);open(id,alias);Toast.makeText(this,"دستگاه پیدا شد؛ اتصال محلی ذخیره شد",Toast.LENGTH_LONG).show();});
+    private void showP2pPeers(java.util.ArrayList<String> names,java.util.ArrayList<String> addresses){
+        if(nearbyList==null||names==null||addresses==null)return;
+        nearbyList.removeAllViews();
+        if(names.isEmpty()){TextView empty=text("فعلاً گوشی‌ای پیدا نشد. Wi-Fi Direct و Wi-Fi هر دو گوشی را روشن نگه دار.",13,Color.LTGRAY,false);empty.setPadding(dp(12),dp(12),dp(12),dp(12));nearbyList.addView(empty);return;}
+        for(int n=0;n<Math.min(names.size(),addresses.size());n++){
+            final String address=addresses.get(n);String name=names.get(n);
+            TextView item=text("●  "+name+"\n     برای اتصال لمس کن",16,Color.WHITE,true);
+            item.setPadding(dp(14),dp(12),dp(14),dp(12));item.setBackground(shape(Color.rgb(38,39,44),Color.rgb(0,150,220)));
+            LinearLayout.LayoutParams p=lp(-1,-2);p.bottomMargin=dp(7);nearbyList.addView(item,p);
+            item.setOnClickListener(v->{item.setText("در حال اتصال به "+name+"…");Intent i=new Intent(this,LocalReceiveService.class);i.setAction(LocalReceiveService.ACTION_CONNECT);i.putExtra(LocalReceiveService.EXTRA_ADDRESS,address);if(Build.VERSION.SDK_INT>=26)startForegroundService(i);else startService(i);});
+        }
     }
     private void newChat(boolean group){
         EditText e=field(group?"نام گروه":"نام مخاطب (مثلاً فرشته یا مصطفی)");
