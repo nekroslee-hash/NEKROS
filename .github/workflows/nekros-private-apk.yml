@@ -33,3 +33,5 @@ jobs:
 # Final source validation run
 
 # Rebuild after chat UX and persistent pairing update
+
+# Rebuild for imo-style interface and local service discovery
