@@ -51,7 +51,7 @@ public class MainActivity extends Activity implements LanTransport.Listener, Blu
         if(LocalReceiveService.ACTION_PEERS.equals(a))showP2pPeers(intent.getStringArrayListExtra("names"),intent.getStringArrayListExtra("addresses"));
         else if(LocalReceiveService.ACTION_PEER_FOUND.equals(a))onP2pPeerFound(intent.getStringExtra(LocalReceiveService.EXTRA_NAME),intent.getStringExtra(LocalReceiveService.EXTRA_HOST));
         else if(LocalReceiveService.ACTION_STATUS.equals(a)){String s=intent.getStringExtra("status");if(s!=null)Toast.makeText(MainActivity.this,s,Toast.LENGTH_SHORT).show();}
-        else if(LocalReceiveService.ACTION_INCOMING.equals(a)){String peer=intent.getStringExtra("peer");if(peer!=null){long incomingId=db.ensureChat(peer);if(chatId==incomingId)open(incomingId,chatTitle);else if(chatId<0)home();}}
+        else if(LocalReceiveService.ACTION_INCOMING.equals(a)){if(chatId>=0)open(chatId,chatTitle);else home();}
     }};
     @Override protected void onPause(){if(p2pEventsRegistered){try{unregisterReceiver(p2pEvents);}catch(Exception ignored){}p2pEventsRegistered=false;}super.onPause();}
     private void onP2pPeerFound(String name,String host){
