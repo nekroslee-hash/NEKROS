@@ -5,7 +5,7 @@ import android.os.Handler;
 import android.os.Looper;
 import java.io.*;
 import java.net.*;
-import java.nio.charset.StandardCharsets;
+
 import java.util.concurrent.*;
 
 public class LanTransport {
@@ -26,8 +26,8 @@ public class LanTransport {
         main.post(()->listener.onState("دریافت محلی فعال • درگاه "+PORT));
     }
     private void receive(Socket s){
-        try(Socket socket=s;BufferedReader r=new BufferedReader(new InputStreamReader(socket.getInputStream(),StandardCharsets.UTF_8))){
-            String peer=r.readLine();String body=r.readLine();
+        try(Socket socket=s;DataInputStream in=new DataInputStream(socket.getInputStream())){
+            String peer=in.readUTF();String body=in.readUTF();
             if(peer!=null&&body!=null)main.post(()->listener.onMessage(peer,body));
         }catch(Exception e){main.post(()->listener.onState("خطا در دریافت پیام"));}
     }
