@@ -12,11 +12,13 @@ public class LocalStore extends SQLiteOpenHelper {
     @Override public void onCreate(SQLiteDatabase d){
         d.execSQL("CREATE TABLE chats (_id INTEGER PRIMARY KEY AUTOINCREMENT,title TEXT NOT NULL,is_group INTEGER NOT NULL DEFAULT 0,updated_at INTEGER NOT NULL DEFAULT 0)");
         d.execSQL("CREATE TABLE messages (_id INTEGER PRIMARY KEY AUTOINCREMENT,chat_id INTEGER NOT NULL,body TEXT NOT NULL,created_at INTEGER NOT NULL,outgoing INTEGER NOT NULL,attachment TEXT)");
-        d.execSQL("CREATE TABLE settings (key TEXT PRIMARY KEY,value TEXT NOT NULL)");\n        d.execSQL("CREATE TABLE outbox (_id INTEGER PRIMARY KEY AUTOINCREMENT,chat_id INTEGER NOT NULL,peer_ip TEXT NOT NULL,peer_name TEXT NOT NULL,display_name TEXT NOT NULL,body TEXT,attachment_path TEXT,display_file_name TEXT,created_at INTEGER NOT NULL)");
+        d.execSQL("CREATE TABLE settings (key TEXT PRIMARY KEY,value TEXT NOT NULL)");
+        d.execSQL("CREATE TABLE outbox (_id INTEGER PRIMARY KEY AUTOINCREMENT,chat_id INTEGER NOT NULL,peer_ip TEXT NOT NULL,peer_name TEXT NOT NULL,display_name TEXT NOT NULL,body TEXT,attachment_path TEXT,display_file_name TEXT,created_at INTEGER NOT NULL)");
         d.execSQL("INSERT INTO settings(key,value) VALUES('display_name','کاربر NEKROS')");
     }
     @Override public void onUpgrade(SQLiteDatabase d,int oldV,int newV){
-        if(oldV<2){ try{d.execSQL("ALTER TABLE messages ADD COLUMN attachment TEXT");}catch(Exception ignored){} }\n        if(oldV<3){d.execSQL("CREATE TABLE IF NOT EXISTS outbox (_id INTEGER PRIMARY KEY AUTOINCREMENT,chat_id INTEGER NOT NULL,peer_ip TEXT NOT NULL,peer_name TEXT NOT NULL,display_name TEXT NOT NULL,body TEXT,attachment_path TEXT,display_file_name TEXT,created_at INTEGER NOT NULL)");}
+        if(oldV<2){ try{d.execSQL("ALTER TABLE messages ADD COLUMN attachment TEXT");}catch(Exception ignored){} }
+        if(oldV<3){d.execSQL("CREATE TABLE IF NOT EXISTS outbox (_id INTEGER PRIMARY KEY AUTOINCREMENT,chat_id INTEGER NOT NULL,peer_ip TEXT NOT NULL,peer_name TEXT NOT NULL,display_name TEXT NOT NULL,body TEXT,attachment_path TEXT,display_file_name TEXT,created_at INTEGER NOT NULL)");}
     }
     public long createChat(String title,boolean group){
         ContentValues v=new ContentValues();v.put("title",title);v.put("is_group",group?1:0);v.put("updated_at",System.currentTimeMillis());
