@@ -25,7 +25,7 @@ public final class LocalReceiveService extends Service implements LanTransport.L
             .setSmallIcon(android.R.drawable.stat_notify_sync_noanim)
             .setOngoing(true).build();
         startForeground(47822,notification);
-        lan=new LanTransport(new File(getFilesDir(),"received"),this);lan.start();
+        lan=new LanTransport(new File(getFilesDir(),"received"),this);lan.start();\n        discovery=new NearbyDiscovery(this,db.getSetting("display_name","کاربر"),peer->{});discovery.start();
     }
     private void createChannel(){
         if(Build.VERSION.SDK_INT>=26){NotificationManager manager=getSystemService(NotificationManager.class);if(manager!=null)manager.createNotificationChannel(new NotificationChannel(CHANNEL,"دریافت محلی NEKROS",NotificationManager.IMPORTANCE_LOW));}
@@ -40,6 +40,6 @@ public final class LocalReceiveService extends Service implements LanTransport.L
         Intent event=new Intent(ACTION_INCOMING);event.setPackage(getPackageName());event.putExtra("peer",peer);sendBroadcast(event);
     }
     @Override public void onState(String state){}
-    @Override public void onDestroy(){if(lan!=null)lan.stop();if(db!=null)db.close();super.onDestroy();}
+    @Override public void onDestroy(){if(lan!=null)lan.stop();if(discovery!=null)discovery.stop();if(db!=null)db.close();super.onDestroy();}
     @Override public IBinder onBind(Intent intent){return null;}
 }
