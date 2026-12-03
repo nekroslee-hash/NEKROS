@@ -29,9 +29,9 @@ import javax.crypto.spec.PBEKeySpec;
 public class MainActivity extends Activity implements LanTransport.Listener, BluetoothTransport.Listener {
     private final int bg=Color.rgb(8,8,12),panel=Color.rgb(24,20,28),red=Color.rgb(0,168,132),muted=Color.rgb(174,165,180);
     private LocalStore db; private LanTransport lan; private BluetoothTransport bt; private LinearLayout root,body; private long chatId=-1; private String chatTitle="";
-    private static final int PICK_FILE=41, REQUEST_BT_CONNECT=42, REQUEST_BT_ENABLE=43, REQUEST_BT_RECEIVE=44, REQUEST_BT_ENABLE_SEND=45, PICK_LOGO=46; private long lastBackPress=0; private boolean inSettings=false; private String pendingPin=""; private MediaRecorder recorder; private File voiceFile;
-    @Override public void onCreate(Bundle b){super.onCreate(b);db=new LocalStore(this);getWindow().setStatusBarColor(bg);getWindow().setNavigationBarColor(bg);File receivedDir=new File(getFilesDir(),"received");lan=new LanTransport(receivedDir,this);lan.start();bt=new BluetoothTransport(receivedDir,this);if(db.getSetting("pin_hash","").isEmpty())home();else pinGate();}
-    @Override public void onDestroy(){if(recorder!=null){try{recorder.stop();recorder.release();}catch(Exception ignored){}recorder=null;}if(lan!=null)lan.stop();if(bt!=null)bt.stop();super.onDestroy();}
+    private static final int PICK_FILE=41, REQUEST_BT_CONNECT=42, REQUEST_BT_ENABLE=43, REQUEST_BT_RECEIVE=44, REQUEST_BT_ENABLE_SEND=45, PICK_LOGO=46, PICK_AVATAR=47; private long lastBackPress=0; private boolean inSettings=false; private String pendingPin=""; private MediaRecorder recorder; private File voiceFile; private long pendingAvatarChatId=-1; private NearbyDiscovery nearby;
+    @Override public void onCreate(Bundle b){super.onCreate(b);db=new LocalStore(this);getWindow().setStatusBarColor(bg);getWindow().setNavigationBarColor(bg);File receivedDir=new File(getFilesDir(),"received");lan=new LanTransport(receivedDir,this);lan.start();bt=new BluetoothTransport(receivedDir,this);nearby=new NearbyDiscovery(this,db.getSetting("display_name","کاربر"),peer->runOnUiThread(()->onNearbyPeer(peer)));if(db.getSetting("pin_hash","").isEmpty())home();else pinGate();}
+    @Override public void onDestroy(){if(recorder!=null){try{recorder.stop();recorder.release();}catch(Exception ignored){}recorder=null;}if(lan!=null)lan.stop();if(bt!=null)bt.stop();if(nearby!=null)nearby.stop();super.onDestroy();}
     private int dp(int n){return (int)(n*getResources().getDisplayMetrics().density+.5f);}
     private GradientDrawable shape(int c,int s){GradientDrawable d=new GradientDrawable();d.setColor(c);d.setCornerRadius(dp(14));d.setStroke(dp(1),s);return d;}
     private TextView text(String s,int z,int c,boolean bold){TextView t=new TextView(this);t.setText(s);t.setTextSize(z);t.setTextColor(c);t.setTypeface(Typeface.create("sans-serif",bold?1:0));return t;}
@@ -52,13 +52,58 @@ public class MainActivity extends Activity implements LanTransport.Listener, Blu
     private void button(LinearLayout p,String s,Runnable r){TextView b=text(s,14,Color.WHITE,true);b.setGravity(17);b.setPadding(dp(12),dp(13),dp(12),dp(13));b.setBackground(shape(Color.rgb(32,44,52),Color.rgb(32,44,52)));LinearLayout.LayoutParams q=lp(-1,-2);q.bottomMargin=dp(8);p.addView(b,q);b.setOnClickListener(v->r.run());}
     private EditText field(String hint){EditText e=new EditText(this);e.setSingleLine(true);e.setTextColor(Color.WHITE);e.setHintTextColor(muted);e.setHint(hint);e.setPadding(dp(12),0,dp(12),0);e.setBackground(shape(panel,Color.rgb(80,45,60)));return e;}
     private void home(){
-        chatId=-1;frame("آفلاین • اتصال فقط در شبکهٔ محلی");
-        EditText q=field("جست‌وجوی گفت‌وگو");body.addView(q,lp(-1,dp(48)));
-        ScrollView sv=new ScrollView(this);LinearLayout list=new LinearLayout(this);list.setOrientation(1);sv.addView(list);body.addView(sv,new LinearLayout.LayoutParams(-1,0,1));
-        Runnable refresh=()->{list.removeAllViews();for(LocalStore.Chat c:db.getChats(q.getText().toString())){TextView row=text((c.group?"▣  ":"●  ")+c.title+"\n"+c.lastMessage,15,Color.WHITE,true);row.setPadding(dp(14),dp(14),dp(14),dp(14));row.setBackground(shape(panel,panel));LinearLayout.LayoutParams p=lp(-1,-2);p.bottomMargin=dp(8);list.addView(row,p);row.setOnClickListener(v->open(c.id,c.title));}};
-        refresh.run();q.addTextChangedListener(new android.text.TextWatcher(){public void beforeTextChanged(CharSequence s,int a,int c,int f){}public void onTextChanged(CharSequence s,int a,int b,int c){refresh.run();}public void afterTextChanged(android.text.Editable e){}});
-        button(body,"＋ گفت‌وگوی جدید",()->newChat(false));button(body,"＋ ساخت گروه محلی",()->newChat(true));button(body,"⇄ ارسال با Wi‑Fi / نقطهٔ اتصال",()->connectDialog());button(body,"ᛒ اتصال با Bluetooth",()->bluetoothConnect());button(body,"فعال‌سازی دریافت Bluetooth",()->enableBluetoothReceive());button(body,"⚙ تنظیمات و امنیت",()->settings());
-        body.addView(text("IP این گوشی در شبکه محلی: "+localIpAddress(),12,Color.WHITE,true));body.addView(text("برای ارتباط، هر دو گوشی باید روی یک Wi‑Fi یا نقطهٔ اتصال باشند. در گوشی مقصد نیز NEKROS PRIVATE باید باز باشد.",12,muted,false));
+        chatId=-1;inSettings=false;
+        root=new LinearLayout(this);root.setOrientation(1);root.setPadding(0,0,0,0);root.setBackgroundColor(Color.rgb(29,30,34));
+        LinearLayout appbar=new LinearLayout(this);appbar.setGravity(Gravity.CENTER_VERTICAL);appbar.setPadding(dp(16),dp(8),dp(12),dp(8));
+        TextView title=text(db.getSetting("app_title","NEKROS PRIVATE"),20,Color.WHITE,true);appbar.addView(title,new LinearLayout.LayoutParams(0,dp(48),1));
+        TextView connect=text("⌁",30,Color.rgb(0,160,245),true);connect.setGravity(Gravity.CENTER);appbar.addView(connect,lp(dp(48),dp(48)));connect.setOnClickListener(v->connectNearby());
+        TextView menu=text("⋮",30,Color.WHITE,true);menu.setGravity(Gravity.CENTER);appbar.addView(menu,lp(dp(40),dp(48)));menu.setOnClickListener(v->showMainMenu());
+        root.addView(appbar);
+        LinearLayout tabs=new LinearLayout(this);tabs.setGravity(Gravity.CENTER);tabs.setPadding(dp(6),0,dp(6),0);
+        String[] tabNames={"مخاطبین","تماس‌ها","گفت‌وگوها","پروفایل"};String[] tabIcons={"☷","☎","●","●"};
+        for(int i=0;i<4;i++){final int tab=i;LinearLayout cell=new LinearLayout(this);cell.setGravity(Gravity.CENTER);cell.setOrientation(1);TextView icon=text(tabIcons[i],27,i==2?Color.rgb(0,160,245):Color.LTGRAY,true);icon.setGravity(Gravity.CENTER);cell.addView(icon,lp(-1,dp(42)));View underline=new View(this);underline.setBackgroundColor(i==2?Color.rgb(0,160,245):Color.TRANSPARENT);cell.addView(underline,lp(-1,dp(3)));tabs.addView(cell,new LinearLayout.LayoutParams(0,dp(50),1));cell.setOnClickListener(v->{if(tab==3)settings();else if(tab==0)showContacts();else if(tab==1)showCalls();else home();});}
+        root.addView(tabs);
+        View line=new View(this);line.setBackgroundColor(Color.rgb(55,56,61));root.addView(line,lp(-1,dp(1)));
+        body=new LinearLayout(this);body.setOrientation(1);root.addView(body,new LinearLayout.LayoutParams(-1,0,1));
+        HorizontalScrollView storiesScroll=new HorizontalScrollView(this);storiesScroll.setHorizontalScrollBarEnabled(false);LinearLayout stories=new LinearLayout(this);stories.setPadding(dp(8),dp(12),dp(8),dp(12));
+        TextView addStory=text("＋\nاستوری",13,Color.WHITE,true);addStory.setGravity(Gravity.CENTER);addStory.setBackground(shape(Color.rgb(48,49,54),Color.rgb(65,66,72)));stories.addView(addStory,lp(dp(76),dp(92)));addStory.setOnClickListener(v->connectNearby());
+        for(LocalStore.Chat c:db.getChats("")){TextView avatar=text(initial(c.title),22,Color.WHITE,true);avatar.setGravity(Gravity.CENTER);avatar.setBackground(circleAvatar());LinearLayout item=new LinearLayout(this);item.setOrientation(1);item.setGravity(Gravity.CENTER);item.addView(avatar,lp(dp(68),dp(68)));TextView name=text(c.title,12,Color.WHITE,false);name.setGravity(Gravity.CENTER);name.setMaxWidth(dp(82));name.setSingleLine(true);name.setEllipsize(android.text.TextUtils.TruncateAt.END);item.addView(name,lp(dp(82),dp(22)));stories.addView(item);item.setOnClickListener(v->open(c.id,c.title));}
+        storiesScroll.addView(stories);body.addView(storiesScroll,lp(-1,dp(116)));
+        View split=new View(this);split.setBackgroundColor(Color.rgb(55,56,61));body.addView(split,lp(-1,dp(1)));
+        EditText search=field("جست‌وجو در گفت‌وگوها");search.setSingleLine(true);search.setBackground(shape(Color.rgb(38,39,44),Color.rgb(38,39,44)));LinearLayout.LayoutParams sp=lp(-1,dp(46));sp.setMargins(dp(14),dp(10),dp(14),dp(8));body.addView(search,sp);
+        ScrollView scroll=new ScrollView(this);LinearLayout list=new LinearLayout(this);list.setOrientation(1);scroll.addView(list);body.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
+        Runnable refresh=()->{list.removeAllViews();for(LocalStore.Chat c:db.getChats(search.getText().toString())){LinearLayout row=new LinearLayout(this);row.setGravity(Gravity.CENTER_VERTICAL);row.setPadding(dp(14),dp(9),dp(14),dp(9));
+            TextView avatar=text(initial(c.title),22,Color.WHITE,true);avatar.setGravity(Gravity.CENTER);avatar.setBackground(circleAvatar());row.addView(avatar,lp(dp(58),dp(58)));
+            LinearLayout details=new LinearLayout(this);details.setOrientation(1);details.setGravity(Gravity.CENTER_VERTICAL);details.setPadding(dp(12),0,0,0);details.addView(text(c.title,17,Color.WHITE,true));TextView last=text(c.lastMessage==null?"گفت‌وگوی جدید":c.lastMessage,13,Color.LTGRAY,false);last.setMaxLines(1);last.setEllipsize(android.text.TextUtils.TruncateAt.END);details.addView(last);row.addView(details,new LinearLayout.LayoutParams(0,dp(64),1));
+            list.addView(row,lp(-1,dp(78)));View divider=new View(this);divider.setBackgroundColor(Color.rgb(55,56,61));list.addView(divider,lp(-1,dp(1)));
+            row.setOnClickListener(v->open(c.id,c.title));row.setOnLongClickListener(v->{chooseChatAvatar(c.id);return true;});
+        }};
+        refresh.run();search.addTextChangedListener(new android.text.Text.TextWatcher(){public void beforeTextChanged(CharSequence s,int a,int c,int f){}public void onTextChanged(CharSequence s,int a,int b,int c){refresh.run();}public void afterTextChanged(android.text.Editable e){}});
+        LinearLayout bottom=new LinearLayout(this);bottom.setGravity(Gravity.CENTER_VERTICAL);bottom.setPadding(dp(14),dp(4),dp(14),dp(4));bottom.setBackgroundColor(Color.rgb(29,30,34));
+        TextView find=text("⌕",34,Color.rgb(0,160,245),true);bottom.addView(find,new LinearLayout.LayoutParams(0,dp(48),1));find.setOnClickListener(v->{search.requestFocus();((InputMethodManager)getSystemService(INPUT_METHOD_SERVICE)).showSoftInput(search,InputMethodManager.SHOW_IMPLICIT);});
+        TextView plus=text("＋",38,Color.rgb(0,160,245),true);plus.setGravity(Gravity.CENTER);bottom.addView(plus,lp(dp(54),dp(48)));plus.setOnClickListener(v->newChat(false));
+        body.addView(bottom);
+        setContentView(root);
+    }
+    private GradientDrawable circleAvatar(){GradientDrawable d=new GradientDrawable();d.setShape(GradientDrawable.OVAL);d.setColor(Color.rgb(60,82,95));d.setStroke(dp(2),Color.rgb(0,160,245));return d;}
+    private String initial(String s){return s==null||s.trim().isEmpty()?"?":s.trim().substring(0,1);}
+    private void showMainMenu(){String[] items={"اتصال نزدیک با Zapya","گفت‌وگوی جدید","ساخت گروه محلی","تنظیمات و امنیت","فعال‌سازی دریافت Bluetooth"};new AlertDialog.Builder(this).setItems(items,(d,w)->{if(w==0)connectNearby();else if(w==1)newChat(false);else if(w==2)newChat(true);else if(w==3)settings();else enableBluetoothReceive();}).show();}
+    private void showContacts(){new AlertDialog.Builder(this).setTitle("مخاطبین").setMessage("مخاطبین محلی از دستگاه‌های شناسایی‌شده ساخته می‌شوند. برای یافتن گوشی نزدیک، دکمهٔ اتصال را بزن.").setPositiveButton("اتصال نزدیک",(d,w)->connectNearby()).setNegativeButton("بستن",null).show();}
+    private void showCalls(){new AlertDialog.Builder(this).setTitle("تماس‌ها").setMessage("تماس صوتی و تصویری هنوز در این نسخه پیاده‌سازی نشده است.").setPositiveButton("باشه",null).show();}
+    private void chooseChatAvatar(long id){pendingAvatarChatId=id;Intent pick=new Intent(Intent.ACTION_OPEN_DOCUMENT);pick.setType("image/*");pick.addCategory(Intent.CATEGORY_OPENABLE);startActivityForResult(pick,PICK_AVATAR);}
+    private void connectNearby(){
+        if(nearby==null)nearby=new NearbyDiscovery(this,db.getSetting("display_name","کاربر"),peer->runOnUiThread(()->onNearbyPeer(peer)));
+        nearbyPeers.clear();
+        LinearLayout panel=new LinearLayout(this);panel.setOrientation(1);TextView status=text("در حال جست‌وجوی گوشی‌های نزدیک در همین Wi‑Fi یا نقطهٔ اتصال…",14,Color.WHITE,false);status.setPadding(dp(12),dp(12),dp(12),dp(12));panel.addView(status);
+        nearbyList=new LinearLayout(this);nearbyList.setOrientation(1);panel.addView(nearbyList);
+        AlertDialog dialog=new AlertDialog.Builder(this).setTitle("اتصال نزدیک • NEKROS").setView(panel).setNegativeButton("بستن",(d,w)->nearby.stop()).create();nearbyDialog=dialog;dialog.setOnCancelListener(d->nearby.stop());dialog.show();nearby.start();
+    }
+    private final java.util.ArrayList<NearbyDiscovery.Peer> nearbyPeers=new java.util.ArrayList<>();
+    private LinearLayout nearbyList; private AlertDialog nearbyDialog;
+    private void onNearbyPeer(NearbyDiscovery.Peer peer){
+        if(peer==null||peer.host==null)return;for(NearbyDiscovery.Peer p:nearbyPeers)if(p.host.equals(peer.host))return;nearbyPeers.add(peer);if(nearbyList==null)return;
+        TextView item=text("●  "+peer.name+"\n     "+peer.host,16,Color.WHITE,true);item.setPadding(dp(14),dp(12),dp(14),dp(12));item.setBackground(shape(Color.rgb(38,39,44),Color.rgb(0,150,220)));LinearLayout.LayoutParams p=lp(-1,-2);p.bottomMargin=dp(7);nearbyList.addView(item,p);
+        item.setOnClickListener(v->{nearby.stop();if(nearbyDialog!=null)nearbyDialog.dismiss();String alias=peer.name==null||peer.name.isEmpty()?"دستگاه نزدیک":peer.name;long id=db.ensureChat(alias);db.setPeerIp(id,peer.host);open(id,alias);Toast.makeText(this,"دستگاه پیدا شد؛ اتصال محلی ذخیره شد",Toast.LENGTH_LONG).show();});
     }
     private void newChat(boolean group){
         EditText e=field(group?"نام گروه":"نام مخاطب (مثلاً فرشته یا مصطفی)");
@@ -213,6 +258,10 @@ public class MainActivity extends Activity implements LanTransport.Listener, Blu
         super.onActivityResult(req,res,data);
         if(req==REQUEST_BT_ENABLE&&res==RESULT_OK){enableBluetoothReceive();return;}
         if(req==REQUEST_BT_ENABLE_SEND&&res==RESULT_OK){bluetoothConnect();return;}
+        if(req==PICK_AVATAR&&res==RESULT_OK&&data!=null&&data.getData()!=null){
+            try{File dest=new File(getFilesDir(),"chat_avatar_"+pendingAvatarChatId+".png");try(InputStream in=getContentResolver().openInputStream(data.getData());OutputStream out=new FileOutputStream(dest)){byte[] b=new byte[8192];int n;while((n=in.read(b))!=-1)out.write(b,0,n);}db.setSetting("chat_avatar_"+pendingAvatarChatId,dest.getAbsolutePath());home();}
+            catch(Exception e){Toast.makeText(this,"ذخیره عکس مخاطب ناموفق بود",Toast.LENGTH_LONG).show();}return;
+        }
         if(req==PICK_LOGO&&res==RESULT_OK&&data!=null&&data.getData()!=null){
             try{File dest=new File(getFilesDir(),"custom_app_logo.png");try(InputStream in=getContentResolver().openInputStream(data.getData());OutputStream out=new FileOutputStream(dest)){byte[] b=new byte[8192];int n;while((n=in.read(b))!=-1)out.write(b,0,n);}db.setSetting("app_logo_path",dest.getAbsolutePath());settings();}
             catch(Exception e){Toast.makeText(this,"ذخیره لوگو ناموفق بود",Toast.LENGTH_LONG).show();}
