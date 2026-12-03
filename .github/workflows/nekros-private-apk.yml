@@ -39,3 +39,5 @@ jobs:
 # Rebuild after persistent outbox, foreground receive service, and voice improvements
 
 # Rebuild after fixing local receiver and adding built-in app logo options
+
+# Rebuild with flower branding and privacy icon set
