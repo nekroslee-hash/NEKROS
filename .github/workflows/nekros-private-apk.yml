@@ -43,3 +43,5 @@ jobs:
 # Rebuild with flower branding and privacy icon set
 
 # Rebuild after Wi-Fi Direct transport integration and peer IP handshake
+
+# Verify Wi-Fi Direct integration after resource XML correction
