@@ -57,6 +57,7 @@ public class LocalStore extends SQLiteOpenHelper {
     }
     public void markOutgoingSent(long id){getWritableDatabase().delete("outbox","_id=?",new String[]{String.valueOf(id)});}
     public boolean hasPendingForChat(long chatId){try(Cursor c=getReadableDatabase().rawQuery("SELECT 1 FROM outbox WHERE chat_id=? LIMIT 1",new String[]{String.valueOf(chatId)})){return c.moveToFirst();}}
+    public boolean isMessagePending(long chatId,String body,String attachment){String sql="SELECT 1 FROM outbox WHERE chat_id=? AND ((? IS NOT NULL AND body=?) OR (? IS NOT NULL AND attachment_path=?)) LIMIT 1";try(Cursor c=getReadableDatabase().rawQuery(sql,new String[]{String.valueOf(chatId),body,body,attachment,attachment})){return c.moveToFirst();}}
     public void setPeerIp(long chatId,String ip){setSetting("peer_ip_"+chatId,ip==null?"":ip.trim());}
     public String getPeerIp(long chatId){return getSetting("peer_ip_"+chatId,"");}
     public void setPeerBluetooth(long chatId,String address){setSetting("peer_bt_"+chatId,address==null?"":address);}
