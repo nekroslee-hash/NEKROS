@@ -37,3 +37,5 @@ jobs:
 # Rebuild for imo-style interface and local service discovery
 
 # Rebuild after persistent outbox, foreground receive service, and voice improvements
+
+# Rebuild after fixing local receiver and adding built-in app logo options
