@@ -179,7 +179,7 @@ public class MainActivity extends Activity implements LanTransport.Listener, Blu
             TextView bubble=text((m.body==null||m.body.isEmpty()?"پیوست":m.body)+(m.attachment==null?"":"\n📎 "+new File(m.attachment).getName()),15,Color.WHITE,false);
             bubble.setMaxWidth(dp(280));bubble.setPadding(dp(14),dp(10),dp(14),dp(10));bubble.setBackground(shape(m.outgoing?Color.rgb(0,104,82):Color.rgb(49,50,56),m.outgoing?Color.rgb(0,145,112):Color.rgb(65,66,72)));
             if(m.attachment!=null){String attachmentPath=m.attachment;if(isAudioFile(attachmentPath)){bubble.setText("▶  پخش پیام صوتی  •  "+new File(attachmentPath).getName());bubble.setOnClickListener(v->playVoice(attachmentPath,bubble));}else bubble.setOnClickListener(v->openAttachment(attachmentPath));}
-            if(m.outgoing&&db.hasPendingForChat(id)){bubble.setText(bubble.getText()+"\n◷ در انتظار ارسال");}
+            if(m.outgoing&&db.isMessagePending(id,m.body,m.attachment)){bubble.setText(bubble.getText()+"\n◷ در انتظار ارسال");}
             bubble.setOnLongClickListener(v->{
                 if(m.attachment!=null){
                     String[] actions={"باز کردن فایل","ذخیره در گالری / دانلودها","حذف پیام"};
