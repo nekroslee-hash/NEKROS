@@ -51,7 +51,7 @@ public final class NearbyDiscovery {
                         public void onResolveFailed(NsdServiceInfo info,int error){}
                         public void onServiceResolved(NsdServiceInfo info){
                             InetAddress address=info.getHost();if(address==null)return;
-                            String name=info.getAttribute("display")==null?info.getServiceName().replace("NEKROS-",""):new String(info.getAttribute("display"));
+                            String name=info.getAttributes().get("display")==null?info.getServiceName().replace("NEKROS-",""):new String(info.getAttributes().get("display"));
                             listener.onPeer(new Peer(name,address.getHostAddress(),info.getPort()));
                         }
                     });}catch(Exception ignored){}
