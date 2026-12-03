@@ -395,7 +395,8 @@ public class MainActivity extends Activity implements LanTransport.Listener, Blu
     }
     private void settings(){inSettings=true;frame("تنظیمات و شخصی‌سازی");EditText title=field("نام برنامه");title.setText(db.getSetting("app_title","NEKROS PRIVATE"));body.addView(title,lp(-1,dp(48)));button(body,"ذخیره نام برنامه",()->{db.setSetting("app_title",title.getText().toString().trim().isEmpty()?"NEKROS PRIVATE":title.getText().toString().trim());settings();});
         EditText name=field("نامی که مخاطبان از تو می‌بینند");name.setText(db.getSetting("display_name","مصطفی"));body.addView(name,lp(-1,dp(48)));button(body,"ذخیره نام نمایشی",()->{db.setSetting("display_name",name.getText().toString());Toast.makeText(this,"نام نمایشی ذخیره شد",0).show();});
-        button(body,"انتخاب لوگو از آیکون‌های آماده",()->chooseBuiltInLogo());\n        button(body,"انتخاب عکس پروفایل من",()->{Intent pick=new Intent(Intent.ACTION_OPEN_DOCUMENT);pick.setType("image/*");pick.addCategory(Intent.CATEGORY_OPENABLE);startActivityForResult(pick,PICK_PROFILE);});
+        button(body,"انتخاب لوگو از آیکون‌های آماده",()->chooseBuiltInLogo());
+        button(body,"انتخاب عکس پروفایل من",()->{Intent pick=new Intent(Intent.ACTION_OPEN_DOCUMENT);pick.setType("image/*");pick.addCategory(Intent.CATEGORY_OPENABLE);startActivityForResult(pick,PICK_PROFILE);});
         button(body,"انتخاب لوگو از گالری گوشی",()->{Intent pick=new Intent(Intent.ACTION_OPEN_DOCUMENT);pick.setType("image/*");pick.addCategory(Intent.CATEGORY_OPENABLE);startActivityForResult(pick,PICK_LOGO);});
         button(body,"اعمال نام و لوگو روی صفحه اصلی گوشی",()->createBrandedShortcut());
         String ownPhoto=db.getSetting("profile_photo_path","");if(!ownPhoto.isEmpty()&&new File(ownPhoto).exists()){ImageView profile=new ImageView(this);profile.setImageBitmap(BitmapFactory.decodeFile(ownPhoto));profile.setScaleType(ImageView.ScaleType.CENTER_CROP);body.addView(profile,lp(dp(88),dp(88)));}
