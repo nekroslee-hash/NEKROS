@@ -28,7 +28,7 @@ import javax.crypto.spec.PBEKeySpec;
 public class MainActivity extends Activity implements LanTransport.Listener, BluetoothTransport.Listener {
     private final int bg=Color.rgb(8,8,12),panel=Color.rgb(24,20,28),red=Color.rgb(0,168,132),muted=Color.rgb(174,165,180);
     private LocalStore db; private LanTransport lan; private BluetoothTransport bt; private LinearLayout root,body; private long chatId=-1; private String chatTitle="";
-    private static final int PICK_FILE=41, REQUEST_BT_CONNECT=42, REQUEST_BT_ENABLE=43, REQUEST_BT_RECEIVE=44, REQUEST_BT_ENABLE_SEND=45, PICK_LOGO=46; private long lastBackPress=0; private String pendingPin=""; private MediaRecorder recorder; private File voiceFile;
+    private static final int PICK_FILE=41, REQUEST_BT_CONNECT=42, REQUEST_BT_ENABLE=43, REQUEST_BT_RECEIVE=44, REQUEST_BT_ENABLE_SEND=45, PICK_LOGO=46; private long lastBackPress=0; private boolean inSettings=false; private String pendingPin=""; private MediaRecorder recorder; private File voiceFile;
     @Override public void onCreate(Bundle b){super.onCreate(b);db=new LocalStore(this);getWindow().setStatusBarColor(bg);getWindow().setNavigationBarColor(bg);File receivedDir=new File(getFilesDir(),"received");lan=new LanTransport(receivedDir,this);lan.start();bt=new BluetoothTransport(receivedDir,this);if(db.getSetting("pin_hash","").isEmpty())home();else pinGate();}
     @Override public void onDestroy(){if(recorder!=null){try{recorder.stop();recorder.release();}catch(Exception ignored){}recorder=null;}if(lan!=null)lan.stop();if(bt!=null)bt.stop();super.onDestroy();}
     private int dp(int n){return (int)(n*getResources().getDisplayMetrics().density+.5f);}
@@ -281,11 +281,26 @@ public class MainActivity extends Activity implements LanTransport.Listener, Blu
         if(recorder!=null){try{recorder.stop();recorder.release();}catch(Exception ignored){}recorder=null;if(voiceFile!=null&&voiceFile.exists()){db.addMessage(chatId,"یادداشت صوتی ذخیره شد",true,voiceFile.getAbsolutePath());open(chatId,chatTitle);sendFileDialog(voiceFile,voiceFile.getName());}return;}
         try{File voiceDir=new File(getFilesDir(),"received");if(!voiceDir.exists())voiceDir.mkdirs();voiceFile=new File(voiceDir,"voice_"+System.currentTimeMillis()+".m4a");recorder=new MediaRecorder();recorder.setAudioSource(MediaRecorder.AudioSource.MIC);recorder.setOutputFormat(MediaRecorder.OutputFormat.MPEG_4);recorder.setAudioEncoder(MediaRecorder.AudioEncoder.AAC);recorder.setOutputFile(voiceFile.getAbsolutePath());recorder.prepare();recorder.start();Toast.makeText(this,"ضبط فعال است؛ دوباره دکمه را بزن تا ذخیره شود.",Toast.LENGTH_LONG).show();}catch(Exception e){Toast.makeText(this,"ضبط صدا شروع نشد.",0).show();recorder=null;}
     }
-    private void settings(){frame("تنظیمات و شخصی‌سازی");EditText title=field("نام برنامه");title.setText(db.getSetting("app_title","NEKROS PRIVATE"));body.addView(title,lp(-1,dp(48)));button(body,"ذخیره نام برنامه",()->{db.setSetting("app_title",title.getText().toString().trim().isEmpty()?"NEKROS PRIVATE":title.getText().toString().trim());settings();});
+    private void settings(){inSettings=true;frame("تنظیمات و شخصی‌سازی");EditText title=field("نام برنامه");title.setText(db.getSetting("app_title","NEKROS PRIVATE"));body.addView(title,lp(-1,dp(48)));button(body,"ذخیره نام برنامه",()->{db.setSetting("app_title",title.getText().toString().trim().isEmpty()?"NEKROS PRIVATE":title.getText().toString().trim());settings();});
         EditText name=field("نامی که مخاطبان از تو می‌بینند");name.setText(db.getSetting("display_name","مصطفی"));body.addView(name,lp(-1,dp(48)));button(body,"ذخیره نام نمایشی",()->{db.setSetting("display_name",name.getText().toString());Toast.makeText(this,"نام نمایشی ذخیره شد",0).show();});
-        button(body,"انتخاب لوگو از گالری گوشی",()->{Intent pick=new Intent(Intent.ACTION_OPEN_DOCUMENT);pick.setType("image/*");pick.addCategory(Intent.CATEGORY_OPENABLE);startActivityForResult(pick,PICK_LOGO);});
+        button(body,"انتخاب لوگو از گالری گوشی",()->{Intent pick=new Intent(Intent.ACTION_OPEN_DOCUMENT);pick.setType("image/*");pick.addCategory(Intent.CATEGORY_OPENABLE);startActivityForResult(pick,PICK_LOGO);});\n        button(body,"ساخت میانبر با نام و لوگوی انتخابی روی صفحه گوشی",()->createBrandedShortcut());
         button(body,"تغییر PIN قفل برنامه",()->setPin());button(body,"تغییر رنگ تم",()->{db.setSetting("theme_red",db.getSetting("theme_red","1").equals("1")?"0":"1");Toast.makeText(this,"رنگ ذخیره شد؛ در بازکردن بعدی اعمال می‌شود.",0).show();});button(body,"بازگشت",()->home());
         body.addView(text("پیام‌ها و فایل‌های Wi‑Fi رمزگذاری سرتاسری ندارند؛ فقط در شبکه مطمئن استفاده کن و اطلاعات حساس نفرست. گروه‌ها هنوز بین گوشی‌ها همگام‌سازی نمی‌شوند.",12,muted,false));
+    }
+    private void createBrandedShortcut(){
+        if(Build.VERSION.SDK_INT<26){Toast.makeText(this,"ساخت میانبر سفارشی در این نسخه Android پشتیبانی نمی‌شود",Toast.LENGTH_LONG).show();return;}
+        try{
+            android.content.pm.ShortcutManager manager=getSystemService(android.content.pm.ShortcutManager.class);
+            if(manager==null||!manager.isRequestPinShortcutSupported()){Toast.makeText(this,"لانچر گوشی ساخت میانبر را پشتیبانی نمی‌کند",Toast.LENGTH_LONG).show();return;}
+            String title=db.getSetting("app_title","NEKROS PRIVATE");
+            Intent launch=new Intent(this,MainActivity.class);launch.setAction(Intent.ACTION_VIEW);
+            android.graphics.Bitmap bitmap=null;String path=db.getSetting("app_logo_path","");
+            if(!path.isEmpty()&&new File(path).exists())bitmap=BitmapFactory.decodeFile(path);
+            android.graphics.drawable.Icon icon=bitmap==null?android.graphics.drawable.Icon.createWithResource(this,android.R.drawable.sym_def_app_icon):android.graphics.drawable.Icon.createWithBitmap(bitmap);
+            android.content.pm.ShortcutInfo shortcut=new android.content.pm.ShortcutInfo.Builder(this,"nekros_private_custom_"+System.currentTimeMillis()).setShortLabel(title.length()>12?title.substring(0,12):title).setLongLabel(title).setIcon(icon).setIntent(launch).build();
+            manager.requestPinShortcut(shortcut,null);
+            Toast.makeText(this,"درخواست ساخت میانبر با لوگوی انتخابی ارسال شد؛ آن را در صفحه اصلی تأیید کن",Toast.LENGTH_LONG).show();
+        }catch(Exception e){Toast.makeText(this,"ساخت میانبر ناموفق بود",Toast.LENGTH_LONG).show();}
     }
     private void setPin(){EditText p=field("PIN حداقل 6 رقم");new AlertDialog.Builder(this).setTitle("تنظیم PIN").setView(p).setNegativeButton("لغو",null).setPositiveButton("ذخیره",(d,w)->{String v=p.getText().toString();if(v.length()<6){Toast.makeText(this,"PIN باید حداقل ۶ رقم باشد",0).show();return;}db.setSetting("pin_hash",hash(v));home();}).show();}
     private String hash(String pin){try{byte[] salt=new byte[16];new SecureRandom().nextBytes(salt);PBEKeySpec spec=new PBEKeySpec(pin.toCharArray(),salt,120000,256);byte[] key=SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256").generateSecret(spec).getEncoded();return Base64.getEncoder().encodeToString(salt)+":"+Base64.getEncoder().encodeToString(key);}catch(Exception e){return "";}}
