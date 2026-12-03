@@ -12,7 +12,7 @@ import androidx.work.ExistingWorkPolicy;
 import java.io.File;
 import java.net.InetSocketAddress;
 import java.net.Socket;
-import java.util.List;
+import java.util.List;\nimport java.util.concurrent.TimeUnit;
 
 public final class OutboxWorker extends Worker {
     public OutboxWorker(@NonNull Context context,@NonNull WorkerParameters params){super(context,params);}
@@ -40,7 +40,7 @@ public final class OutboxWorker extends Worker {
     }
     public static void schedule(Context context){
         Constraints constraints=new Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build();
-        OneTimeWorkRequest request=new OneTimeWorkRequest.Builder(OutboxWorker.class).setConstraints(constraints).build();
-        WorkManager.getInstance(context.getApplicationContext()).enqueueUniqueWork("nekros-private-outbox",ExistingWorkPolicy.KEEP,request);
+        OneTimeWorkRequest request=new OneTimeWorkRequest.Builder(OutboxWorker.class).setConstraints(constraints).setBackoffCriteria(androidx.work.BackoffPolicy.LINEAR,30,TimeUnit.SECONDS).build();
+        WorkManager.getInstance(context.getApplicationContext()).enqueueUniqueWork("nekros-private-outbox",ExistingWorkPolicy.APPEND_OR_REPLACE,request);
     }
 }
