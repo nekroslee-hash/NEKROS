@@ -29,9 +29,9 @@ import javax.crypto.spec.PBEKeySpec;
 public class MainActivity extends Activity implements LanTransport.Listener, BluetoothTransport.Listener {
     private final int bg=Color.rgb(8,8,12),panel=Color.rgb(24,20,28),red=Color.rgb(0,168,132),muted=Color.rgb(174,165,180);
     private LocalStore db; private LanTransport lan; private BluetoothTransport bt; private LinearLayout root,body; private long chatId=-1; private String chatTitle="";
-    private static final int PICK_FILE=41, REQUEST_BT_CONNECT=42, REQUEST_BT_ENABLE=43, REQUEST_BT_RECEIVE=44, REQUEST_BT_ENABLE_SEND=45, PICK_LOGO=46, PICK_AVATAR=47; private long lastBackPress=0; private boolean inSettings=false; private String pendingPin=""; private MediaRecorder recorder; private File voiceFile; private long pendingAvatarChatId=-1; private NearbyDiscovery nearby;
-    @Override public void onCreate(Bundle b){super.onCreate(b);db=new LocalStore(this);getWindow().setStatusBarColor(bg);getWindow().setNavigationBarColor(bg);File receivedDir=new File(getFilesDir(),"received");lan=new LanTransport(receivedDir,this);lan.start();bt=new BluetoothTransport(receivedDir,this);nearby=new NearbyDiscovery(this,db.getSetting("display_name","کاربر"),peer->runOnUiThread(()->onNearbyPeer(peer)));if(db.getSetting("pin_hash","").isEmpty())home();else pinGate();}
-    @Override public void onDestroy(){if(recorder!=null){try{recorder.stop();recorder.release();}catch(Exception ignored){}recorder=null;}if(lan!=null)lan.stop();if(bt!=null)bt.stop();if(nearby!=null)nearby.stop();super.onDestroy();}
+    private static final int PICK_FILE=41, REQUEST_BT_CONNECT=42, REQUEST_BT_ENABLE=43, REQUEST_BT_RECEIVE=44, REQUEST_BT_ENABLE_SEND=45, PICK_LOGO=46, PICK_AVATAR=47, PICK_PROFILE=48; private long lastBackPress=0; private boolean inSettings=false; private String pendingPin=""; private MediaRecorder recorder; private File voiceFile; private android.media.MediaPlayer voicePlayer; private long pendingAvatarChatId=-1; private NearbyDiscovery nearby;
+    @Override public void onCreate(Bundle b){super.onCreate(b);db=new LocalStore(this);getWindow().setStatusBarColor(bg);getWindow().setNavigationBarColor(bg);File receivedDir=new File(getFilesDir(),"received");lan=null;bt=new BluetoothTransport(receivedDir,this);nearby=new NearbyDiscovery(this,db.getSetting("display_name","کاربر"),peer->runOnUiThread(()->onNearbyPeer(peer)));if(Build.VERSION.SDK_INT>=26)startForegroundService(new Intent(this,LocalReceiveService.class));else startService(new Intent(this,LocalReceiveService.class));OutboxWorker.schedule(this);if(db.getSetting("pin_hash","").isEmpty())home();else pinGate();}
+    @Override public void onDestroy(){if(recorder!=null){try{recorder.stop();recorder.release();}catch(Exception ignored){}recorder=null;}if(lan!=null)lan.stop();if(bt!=null)bt.stop();if(voicePlayer!=null){try{voicePlayer.release();}catch(Exception ignored){}voicePlayer=null;}if(nearby!=null)nearby.stop();super.onDestroy();}
     private int dp(int n){return (int)(n*getResources().getDisplayMetrics().density+.5f);}
     private GradientDrawable shape(int c,int s){GradientDrawable d=new GradientDrawable();d.setColor(c);d.setCornerRadius(dp(14));d.setStroke(dp(1),s);return d;}
     private TextView text(String s,int z,int c,boolean bold){TextView t=new TextView(this);t.setText(s);t.setTextSize(z);t.setTextColor(c);t.setTypeface(Typeface.create("sans-serif",bold?1:0));return t;}
@@ -55,7 +55,8 @@ public class MainActivity extends Activity implements LanTransport.Listener, Blu
         chatId=-1;inSettings=false;
         root=new LinearLayout(this);root.setOrientation(1);root.setPadding(0,0,0,0);root.setBackgroundColor(Color.rgb(29,30,34));
         LinearLayout appbar=new LinearLayout(this);appbar.setGravity(Gravity.CENTER_VERTICAL);appbar.setPadding(dp(16),dp(8),dp(12),dp(8));
-        TextView title=text(db.getSetting("app_title","NEKROS PRIVATE"),20,Color.WHITE,true);appbar.addView(title,new LinearLayout.LayoutParams(0,dp(48),1));
+        ImageView brandLogo=new ImageView(this);String brandPath=db.getSetting("app_logo_path","");if(!brandPath.isEmpty()&&new File(brandPath).exists())brandLogo.setImageBitmap(BitmapFactory.decodeFile(brandPath));else brandLogo.setImageResource(android.R.drawable.sym_def_app_icon);brandLogo.setScaleType(ImageView.ScaleType.CENTER_CROP);appbar.addView(brandLogo,lp(dp(44),dp(44)));brandLogo.setOnClickListener(v->settings());
+        TextView title=text(db.getSetting("app_title","NEKROS PRIVATE"),20,Color.WHITE,true);appbar.addView(title,new LinearLayout.LayoutParams(0,dp(48),1));title.setOnClickListener(v->settings());
         TextView connect=text("⇄",30,Color.rgb(0,160,245),true);connect.setGravity(Gravity.CENTER);appbar.addView(connect,lp(dp(48),dp(48)));connect.setOnClickListener(v->connectNearby());
         TextView menu=text("⋮",30,Color.WHITE,true);menu.setGravity(Gravity.CENTER);appbar.addView(menu,lp(dp(40),dp(48)));menu.setOnClickListener(v->showMainMenu());
         root.addView(appbar);
@@ -132,7 +133,8 @@ public class MainActivity extends Activity implements LanTransport.Listener, Blu
         for(LocalStore.Message m:db.getMessages(id)){
             TextView bubble=text((m.body==null||m.body.isEmpty()?"پیوست":m.body)+(m.attachment==null?"":"\n📎 "+new File(m.attachment).getName()),15,Color.WHITE,false);
             bubble.setMaxWidth(dp(280));bubble.setPadding(dp(14),dp(10),dp(14),dp(10));bubble.setBackground(shape(m.outgoing?Color.rgb(0,104,82):Color.rgb(49,50,56),m.outgoing?Color.rgb(0,145,112):Color.rgb(65,66,72)));
-            if(m.attachment!=null){String attachmentPath=m.attachment;bubble.setOnClickListener(v->openAttachment(attachmentPath));}
+            if(m.attachment!=null){String attachmentPath=m.attachment;if(isAudioFile(attachmentPath)){bubble.setText("▶  پخش پیام صوتی  •  "+new File(attachmentPath).getName());bubble.setOnClickListener(v->playVoice(attachmentPath,bubble));}else bubble.setOnClickListener(v->openAttachment(attachmentPath));}
+            if(m.outgoing&&db.hasPendingForChat(id)){bubble.setText(bubble.getText()+"\n◷ در انتظار ارسال");}
             LinearLayout line=new LinearLayout(this);line.setGravity(m.outgoing?Gravity.RIGHT:Gravity.LEFT);line.addView(bubble);LinearLayout.LayoutParams p=lp(-1,-2);p.bottomMargin=dp(8);msgs.addView(line,p);
         }
         sv.post(()->sv.fullScroll(View.FOCUS_DOWN));
@@ -182,7 +184,7 @@ public class MainActivity extends Activity implements LanTransport.Listener, Blu
     }
     private void sendInChat(String message){
         String ip=db.getPeerIp(chatId),mac=db.getPeerBluetooth(chatId);
-        if(!ip.isEmpty()){db.addMessage(chatId,message,true,null);lan.sendMessage(ip,db.getSetting("display_name","مصطفی"),message);open(chatId,chatTitle);return;}
+        if(!ip.isEmpty()){db.addMessage(chatId,message,true,null);db.enqueueOutgoing(chatId,ip,chatTitle,db.getSetting("display_name","مصطفی"),message,null,null);OutboxWorker.schedule(this);open(chatId,chatTitle);return;}
         if(!mac.isEmpty()){sendBluetoothToSaved(message);return;}
         configurePeer(chatId,chatTitle);
         Toast.makeText(this,"اتصال مخاطب را یک‌بار ذخیره کن؛ سپس پیام را دوباره بفرست",Toast.LENGTH_LONG).show();
@@ -194,7 +196,7 @@ public class MainActivity extends Activity implements LanTransport.Listener, Blu
     }
     private void sendFileToSavedPeer(File file,String name){
         String ip=db.getPeerIp(chatId),mac=db.getPeerBluetooth(chatId);
-        if(!ip.isEmpty()){lan.sendFile(ip,db.getSetting("display_name","مصطفی"),file,name);db.addMessage(chatId,"فایل: "+name,true,file.getAbsolutePath());open(chatId,chatTitle);return;}
+        if(!ip.isEmpty()){File permanent=new File(new File(getFilesDir(),"outbox"),file.getName());try{File dir=permanent.getParentFile();if(!dir.exists())dir.mkdirs();try(InputStream in=new FileInputStream(file);OutputStream out=new FileOutputStream(permanent)){byte[] b=new byte[32768];int n;while((n=in.read(b))!=-1)out.write(b,0,n);}}catch(Exception e){Toast.makeText(this,"ذخیره فایل برای ارسال پس‌زمینه ناموفق بود",Toast.LENGTH_LONG).show();return;}db.addMessage(chatId,"فایل: "+name,true,permanent.getAbsolutePath());db.enqueueOutgoing(chatId,ip,chatTitle,db.getSetting("display_name","مصطفی"),null,permanent.getAbsolutePath(),name);OutboxWorker.schedule(this);open(chatId,chatTitle);return;}
         if(!mac.isEmpty()){
             try{if(Build.VERSION.SDK_INT>=31&&checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT)!=PackageManager.PERMISSION_GRANTED){requestPermissions(new String[]{Manifest.permission.BLUETOOTH_CONNECT},REQUEST_BT_CONNECT);return;}
                 BluetoothDevice d=BluetoothAdapter.getDefaultAdapter().getRemoteDevice(mac);bt.sendFile(d,db.getSetting("display_name","مصطفی"),file,name);db.addMessage(chatId,"فایل: "+name,true,file.getAbsolutePath());open(chatId,chatTitle);return;
@@ -286,6 +288,10 @@ public class MainActivity extends Activity implements LanTransport.Listener, Blu
         super.onActivityResult(req,res,data);
         if(req==REQUEST_BT_ENABLE&&res==RESULT_OK){enableBluetoothReceive();return;}
         if(req==REQUEST_BT_ENABLE_SEND&&res==RESULT_OK){bluetoothConnect();return;}
+        if(req==PICK_PROFILE&&res==RESULT_OK&&data!=null&&data.getData()!=null){
+            try{File dest=new File(getFilesDir(),"my_profile.png");try(InputStream in=getContentResolver().openInputStream(data.getData());OutputStream out=new FileOutputStream(dest)){byte[] b=new byte[8192];int n;while((n=in.read(b))!=-1)out.write(b,0,n);}db.setSetting("profile_photo_path",dest.getAbsolutePath());settings();}
+            catch(Exception e){Toast.makeText(this,"ذخیره عکس پروفایل ناموفق بود",Toast.LENGTH_LONG).show();}return;
+        }
         if(req==PICK_AVATAR&&res==RESULT_OK&&data!=null&&data.getData()!=null){
             try{File dest=new File(getFilesDir(),"chat_avatar_"+pendingAvatarChatId+".png");try(InputStream in=getContentResolver().openInputStream(data.getData());OutputStream out=new FileOutputStream(dest)){byte[] b=new byte[8192];int n;while((n=in.read(b))!=-1)out.write(b,0,n);}db.setSetting("chat_avatar_"+pendingAvatarChatId,dest.getAbsolutePath());home();}
             catch(Exception e){Toast.makeText(this,"ذخیره عکس مخاطب ناموفق بود",Toast.LENGTH_LONG).show();}return;
@@ -302,7 +308,7 @@ public class MainActivity extends Activity implements LanTransport.Listener, Blu
                 if(c!=null&&c.moveToFirst()){int col=c.getColumnIndex(OpenableColumns.DISPLAY_NAME);if(col>=0)name=c.getString(col);}
             }catch(Exception ignored){}
             try{
-                File dir=new File(getCacheDir(),"outgoing");if(!dir.exists())dir.mkdirs();
+                File dir=new File(getFilesDir(),"outgoing");if(!dir.exists())dir.mkdirs();
                 File copy=new File(dir,System.currentTimeMillis()+"_"+name.replaceAll("[\\\\/:*?\"<>|]","_"));
                 try(InputStream in=getContentResolver().openInputStream(uri);OutputStream out=new FileOutputStream(copy)){
                     if(in==null)throw new IOException("Cannot open selected file");
@@ -354,15 +360,28 @@ public class MainActivity extends Activity implements LanTransport.Listener, Blu
             startActivity(Intent.createChooser(view,"باز کردن فایل"));
         }catch(Exception e){Toast.makeText(this,"برنامه‌ای برای بازکردن این فایل پیدا نشد",Toast.LENGTH_LONG).show();}
     }
+
+    private boolean isAudioFile(String path){String p=path==null?"":path.toLowerCase(java.util.Locale.ROOT);return p.endsWith(".m4a")||p.endsWith(".mp3")||p.endsWith(".aac")||p.endsWith(".wav")||p.endsWith(".ogg");}
+    private void playVoice(String path,TextView button){
+        try{
+            if(voicePlayer!=null){voicePlayer.stop();voicePlayer.release();voicePlayer=null;}
+            voicePlayer=new android.media.MediaPlayer();voicePlayer.setDataSource(path);
+            voicePlayer.setOnPreparedListener(mp->{button.setText("❚❚  در حال پخش پیام صوتی");mp.start();});
+            voicePlayer.setOnCompletionListener(mp->{button.setText("▶  پخش پیام صوتی");mp.release();voicePlayer=null;});
+            voicePlayer.setOnErrorListener((mp,what,extra)->{button.setText("▶  پخش پیام صوتی");mp.release();voicePlayer=null;Toast.makeText(this,"پخش پیام صوتی ناموفق بود",Toast.LENGTH_SHORT).show();return true;});
+            voicePlayer.prepareAsync();
+        }catch(Exception e){Toast.makeText(this,"فایل صوتی قابل پخش نیست",Toast.LENGTH_SHORT).show();}
+    }
     private void recordVoice(){
         if(checkSelfPermission(Manifest.permission.RECORD_AUDIO)!=PackageManager.PERMISSION_GRANTED){requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO},7);return;}
-        if(recorder!=null){try{recorder.stop();recorder.release();}catch(Exception ignored){}recorder=null;if(voiceFile!=null&&voiceFile.exists()){db.addMessage(chatId,"یادداشت صوتی ذخیره شد",true,voiceFile.getAbsolutePath());open(chatId,chatTitle);sendFileDialog(voiceFile,voiceFile.getName());}return;}
-        try{File voiceDir=new File(getFilesDir(),"received");if(!voiceDir.exists())voiceDir.mkdirs();voiceFile=new File(voiceDir,"voice_"+System.currentTimeMillis()+".m4a");recorder=new MediaRecorder();recorder.setAudioSource(MediaRecorder.AudioSource.MIC);recorder.setOutputFormat(MediaRecorder.OutputFormat.MPEG_4);recorder.setAudioEncoder(MediaRecorder.AudioEncoder.AAC);recorder.setOutputFile(voiceFile.getAbsolutePath());recorder.prepare();recorder.start();Toast.makeText(this,"ضبط فعال است؛ دوباره دکمه را بزن تا ذخیره شود.",Toast.LENGTH_LONG).show();}catch(Exception e){Toast.makeText(this,"ضبط صدا شروع نشد.",0).show();recorder=null;}
+        if(recorder!=null){try{recorder.stop();recorder.release();}catch(Exception ignored){}recorder=null;if(voiceFile!=null&&voiceFile.exists()){sendFileToSavedPeer(voiceFile,voiceFile.getName());}return;}
+        try{File voiceDir=new File(getFilesDir(),"outgoing_voice");if(!voiceDir.exists())voiceDir.mkdirs();voiceFile=new File(voiceDir,"voice_"+System.currentTimeMillis()+".m4a");recorder=new MediaRecorder();recorder.setAudioSource(MediaRecorder.AudioSource.MIC);recorder.setOutputFormat(MediaRecorder.OutputFormat.MPEG_4);recorder.setAudioEncoder(MediaRecorder.AudioEncoder.AAC);recorder.setOutputFile(voiceFile.getAbsolutePath());recorder.prepare();recorder.start();Toast.makeText(this,"ضبط فعال است؛ دوباره دکمه را بزن تا ذخیره شود.",Toast.LENGTH_LONG).show();}catch(Exception e){Toast.makeText(this,"ضبط صدا شروع نشد.",0).show();recorder=null;}
     }
     private void settings(){inSettings=true;frame("تنظیمات و شخصی‌سازی");EditText title=field("نام برنامه");title.setText(db.getSetting("app_title","NEKROS PRIVATE"));body.addView(title,lp(-1,dp(48)));button(body,"ذخیره نام برنامه",()->{db.setSetting("app_title",title.getText().toString().trim().isEmpty()?"NEKROS PRIVATE":title.getText().toString().trim());settings();});
         EditText name=field("نامی که مخاطبان از تو می‌بینند");name.setText(db.getSetting("display_name","مصطفی"));body.addView(name,lp(-1,dp(48)));button(body,"ذخیره نام نمایشی",()->{db.setSetting("display_name",name.getText().toString());Toast.makeText(this,"نام نمایشی ذخیره شد",0).show();});
-        button(body,"انتخاب لوگو از گالری گوشی",()->{Intent pick=new Intent(Intent.ACTION_OPEN_DOCUMENT);pick.setType("image/*");pick.addCategory(Intent.CATEGORY_OPENABLE);startActivityForResult(pick,PICK_LOGO);});
-        button(body,"ساخت میانبر با نام و لوگوی انتخابی روی صفحه گوشی",()->createBrandedShortcut());
+        button(body,"انتخاب عکس پروفایل من",()->{Intent pick=new Intent(Intent.ACTION_OPEN_DOCUMENT);pick.setType("image/*");pick.addCategory(Intent.CATEGORY_OPENABLE);startActivityForResult(pick,PICK_PROFILE);});\n        button(body,"انتخاب لوگو از گالری گوشی",()->{Intent pick=new Intent(Intent.ACTION_OPEN_DOCUMENT);pick.setType("image/*");pick.addCategory(Intent.CATEGORY_OPENABLE);startActivityForResult(pick,PICK_LOGO);});
+        button(body,"اعمال نام و لوگو روی صفحه اصلی گوشی",()->createBrandedShortcut());
+        String ownPhoto=db.getSetting("profile_photo_path","");if(!ownPhoto.isEmpty()&&new File(ownPhoto).exists()){ImageView profile=new ImageView(this);profile.setImageBitmap(BitmapFactory.decodeFile(ownPhoto));profile.setScaleType(ImageView.ScaleType.CENTER_CROP);body.addView(profile,lp(dp(88),dp(88)));}
         button(body,"تغییر PIN قفل برنامه",()->setPin());button(body,"تغییر رنگ تم",()->{db.setSetting("theme_red",db.getSetting("theme_red","1").equals("1")?"0":"1");Toast.makeText(this,"رنگ ذخیره شد؛ در بازکردن بعدی اعمال می‌شود.",0).show();});button(body,"بازگشت",()->home());
         body.addView(text("پیام‌ها و فایل‌های Wi‑Fi رمزگذاری سرتاسری ندارند؛ فقط در شبکه مطمئن استفاده کن و اطلاعات حساس نفرست. گروه‌ها هنوز بین گوشی‌ها همگام‌سازی نمی‌شوند.",12,muted,false));
     }
