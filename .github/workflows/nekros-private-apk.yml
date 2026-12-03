@@ -41,3 +41,5 @@ jobs:
 # Rebuild after fixing local receiver and adding built-in app logo options
 
 # Rebuild with flower branding and privacy icon set
+
+# Rebuild after Wi-Fi Direct transport integration and peer IP handshake
