@@ -453,7 +453,14 @@ public class MainActivity extends Activity implements LanTransport.Listener, Blu
             Intent launch=new Intent(this,MainActivity.class);launch.setAction(Intent.ACTION_VIEW);
             android.graphics.Bitmap bitmap=null;String path=db.getSetting("app_logo_path","");
             if(!path.isEmpty()&&new File(path).exists())bitmap=BitmapFactory.decodeFile(path);
-            android.graphics.drawable.Icon icon=bitmap==null?android.graphics.drawable.Icon.createWithResource(this,android.R.drawable.sym_def_app_icon):android.graphics.drawable.Icon.createWithBitmap(bitmap);
+            android.graphics.drawable.Icon icon;
+            if(bitmap!=null){icon=android.graphics.drawable.Icon.createWithBitmap(bitmap);}
+            else{
+                String selected=db.getSetting("app_logo_builtin","ic_logo_flower");
+                int iconRes=getResources().getIdentifier(selected,"drawable",getPackageName());
+                if(iconRes==0)iconRes=R.drawable.ic_logo_flower;
+                icon=android.graphics.drawable.Icon.createWithResource(this,iconRes);
+            }
             android.content.pm.ShortcutInfo shortcut=new android.content.pm.ShortcutInfo.Builder(this,"nekros_private_custom_"+System.currentTimeMillis()).setShortLabel(title.length()>12?title.substring(0,12):title).setLongLabel(title).setIcon(icon).setIntent(launch).build();
             manager.requestPinShortcut(shortcut,null);
             Toast.makeText(this,"درخواست ساخت میانبر با لوگوی انتخابی ارسال شد؛ آن را در صفحه اصلی تأیید کن",Toast.LENGTH_LONG).show();
