@@ -494,3 +494,5 @@ public class MainActivity extends Activity implements LanTransport.Listener, Blu
 // Build validation: branded chat UI, saved peer connections, and double-back exit.
 
 // Rebuild marker: include latest peer discovery outbox retry scheduling.
+
+// Rebuild marker: local WebRTC call UI and signaling integration.
