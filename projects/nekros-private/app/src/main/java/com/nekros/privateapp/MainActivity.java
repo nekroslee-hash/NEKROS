@@ -67,18 +67,18 @@ public class MainActivity extends Activity implements LanTransport.Listener, Blu
         body=new LinearLayout(this);body.setOrientation(1);root.addView(body,new LinearLayout.LayoutParams(-1,0,1));
         HorizontalScrollView storiesScroll=new HorizontalScrollView(this);storiesScroll.setHorizontalScrollBarEnabled(false);LinearLayout stories=new LinearLayout(this);stories.setPadding(dp(8),dp(12),dp(8),dp(12));
         TextView addStory=text("＋\nاستوری",13,Color.WHITE,true);addStory.setGravity(Gravity.CENTER);addStory.setBackground(shape(Color.rgb(48,49,54),Color.rgb(65,66,72)));stories.addView(addStory,lp(dp(76),dp(92)));addStory.setOnClickListener(v->connectNearby());
-        for(LocalStore.Chat c:db.getChats("")){TextView avatar=text(initial(c.title),22,Color.WHITE,true);avatar.setGravity(Gravity.CENTER);avatar.setBackground(circleAvatar());LinearLayout item=new LinearLayout(this);item.setOrientation(1);item.setGravity(Gravity.CENTER);item.addView(avatar,lp(dp(68),dp(68)));TextView name=text(c.title,12,Color.WHITE,false);name.setGravity(Gravity.CENTER);name.setMaxWidth(dp(82));name.setSingleLine(true);name.setEllipsize(android.text.TextUtils.TruncateAt.END);item.addView(name,lp(dp(82),dp(22)));stories.addView(item);item.setOnClickListener(v->open(c.id,c.title));}
+        for(LocalStore.Chat c:db.getChats("")){ImageView avatar=avatarView(c.id,c.title,68);LinearLayout item=new LinearLayout(this);item.setOrientation(1);item.setGravity(Gravity.CENTER);item.addView(avatar,lp(dp(68),dp(68)));TextView name=text(c.title,12,Color.WHITE,false);name.setGravity(Gravity.CENTER);name.setMaxWidth(dp(82));name.setSingleLine(true);name.setEllipsize(android.text.TextUtils.TruncateAt.END);item.addView(name,lp(dp(82),dp(22)));stories.addView(item);item.setOnClickListener(v->open(c.id,c.title));}
         storiesScroll.addView(stories);body.addView(storiesScroll,lp(-1,dp(116)));
         View split=new View(this);split.setBackgroundColor(Color.rgb(55,56,61));body.addView(split,lp(-1,dp(1)));
         EditText search=field("جست‌وجو در گفت‌وگوها");search.setSingleLine(true);search.setBackground(shape(Color.rgb(38,39,44),Color.rgb(38,39,44)));LinearLayout.LayoutParams sp=lp(-1,dp(46));sp.setMargins(dp(14),dp(10),dp(14),dp(8));body.addView(search,sp);
         ScrollView scroll=new ScrollView(this);LinearLayout list=new LinearLayout(this);list.setOrientation(1);scroll.addView(list);body.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
         Runnable refresh=()->{list.removeAllViews();for(LocalStore.Chat c:db.getChats(search.getText().toString())){LinearLayout row=new LinearLayout(this);row.setGravity(Gravity.CENTER_VERTICAL);row.setPadding(dp(14),dp(9),dp(14),dp(9));
-            TextView avatar=text(initial(c.title),22,Color.WHITE,true);avatar.setGravity(Gravity.CENTER);avatar.setBackground(circleAvatar());row.addView(avatar,lp(dp(58),dp(58)));
+            ImageView avatar=avatarView(c.id,c.title,58);row.addView(avatar,lp(dp(58),dp(58)));
             LinearLayout details=new LinearLayout(this);details.setOrientation(1);details.setGravity(Gravity.CENTER_VERTICAL);details.setPadding(dp(12),0,0,0);details.addView(text(c.title,17,Color.WHITE,true));TextView last=text(c.lastMessage==null?"گفت‌وگوی جدید":c.lastMessage,13,Color.LTGRAY,false);last.setMaxLines(1);last.setEllipsize(android.text.TextUtils.TruncateAt.END);details.addView(last);row.addView(details,new LinearLayout.LayoutParams(0,dp(64),1));
             list.addView(row,lp(-1,dp(78)));View divider=new View(this);divider.setBackgroundColor(Color.rgb(55,56,61));list.addView(divider,lp(-1,dp(1)));
             row.setOnClickListener(v->open(c.id,c.title));row.setOnLongClickListener(v->{chooseChatAvatar(c.id);return true;});
         }};
-        refresh.run();search.addTextChangedListener(new android.text.Text.TextWatcher(){public void beforeTextChanged(CharSequence s,int a,int c,int f){}public void onTextChanged(CharSequence s,int a,int b,int c){refresh.run();}public void afterTextChanged(android.text.Editable e){}});
+        refresh.run();search.addTextChangedListener(new android.text.TextWatcher(){public void beforeTextChanged(CharSequence s,int a,int c,int f){}public void onTextChanged(CharSequence s,int a,int b,int c){refresh.run();}public void afterTextChanged(android.text.Editable e){}});
         LinearLayout bottom=new LinearLayout(this);bottom.setGravity(Gravity.CENTER_VERTICAL);bottom.setPadding(dp(14),dp(4),dp(14),dp(4));bottom.setBackgroundColor(Color.rgb(29,30,34));
         TextView find=text("⌕",34,Color.rgb(0,160,245),true);bottom.addView(find,new LinearLayout.LayoutParams(0,dp(48),1));find.setOnClickListener(v->{search.requestFocus();((InputMethodManager)getSystemService(INPUT_METHOD_SERVICE)).showSoftInput(search,InputMethodManager.SHOW_IMPLICIT);});
         TextView plus=text("＋",38,Color.rgb(0,160,245),true);plus.setGravity(Gravity.CENTER);bottom.addView(plus,lp(dp(54),dp(48)));plus.setOnClickListener(v->newChat(false));
@@ -86,6 +86,12 @@ public class MainActivity extends Activity implements LanTransport.Listener, Blu
         setContentView(root);
     }
     private GradientDrawable circleAvatar(){GradientDrawable d=new GradientDrawable();d.setShape(GradientDrawable.OVAL);d.setColor(Color.rgb(60,82,95));d.setStroke(dp(2),Color.rgb(0,160,245));return d;}
+    private ImageView avatarView(long id,String name,int size){
+        ImageView image=new ImageView(this);image.setScaleType(ImageView.ScaleType.CENTER_CROP);image.setBackground(circleAvatar());image.setClipToOutline(true);
+        String path=db.getSetting("chat_avatar_"+id,"");if(!path.isEmpty()&&new File(path).exists()){image.setImageBitmap(BitmapFactory.decodeFile(path));}
+        else image.setImageResource(android.R.drawable.sym_def_app_icon);
+        return image;
+    }
     private String initial(String s){return s==null||s.trim().isEmpty()?"?":s.trim().substring(0,1);}
     private void showMainMenu(){String[] items={"اتصال نزدیک با Zapya","گفت‌وگوی جدید","ساخت گروه محلی","تنظیمات و امنیت","فعال‌سازی دریافت Bluetooth"};new AlertDialog.Builder(this).setItems(items,(d,w)->{if(w==0)connectNearby();else if(w==1)newChat(false);else if(w==2)newChat(true);else if(w==3)settings();else enableBluetoothReceive();}).show();}
     private void showContacts(){new AlertDialog.Builder(this).setTitle("مخاطبین").setMessage("مخاطبین محلی از دستگاه‌های شناسایی‌شده ساخته می‌شوند. برای یافتن گوشی نزدیک، دکمهٔ اتصال را بزن.").setPositiveButton("اتصال نزدیک",(d,w)->connectNearby()).setNegativeButton("بستن",null).show();}
