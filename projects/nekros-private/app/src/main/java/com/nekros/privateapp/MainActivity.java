@@ -44,13 +44,14 @@ public class MainActivity extends Activity implements LanTransport.Listener, Blu
         Intent service=new Intent(this,LocalReceiveService.class);
         if(Build.VERSION.SDK_INT>=26)startForegroundService(service);else startService(service);
     }
-    @Override protected void onResume(){super.onResume();IntentFilter f=new IntentFilter();f.addAction(LocalReceiveService.ACTION_PEERS);f.addAction(LocalReceiveService.ACTION_PEER_FOUND);f.addAction(LocalReceiveService.ACTION_STATUS);try{if(Build.VERSION.SDK_INT>=33)registerReceiver(p2pEvents,f,Context.RECEIVER_NOT_EXPORTED);else registerReceiver(p2pEvents,f);p2pEventsRegistered=true;}catch(Exception ignored){}}
+    @Override protected void onResume(){super.onResume();IntentFilter f=new IntentFilter();f.addAction(LocalReceiveService.ACTION_PEERS);f.addAction(LocalReceiveService.ACTION_PEER_FOUND);f.addAction(LocalReceiveService.ACTION_STATUS);f.addAction(LocalReceiveService.ACTION_INCOMING);try{if(Build.VERSION.SDK_INT>=33)registerReceiver(p2pEvents,f,Context.RECEIVER_NOT_EXPORTED);else registerReceiver(p2pEvents,f);p2pEventsRegistered=true;}catch(Exception ignored){}}
     private boolean p2pEventsRegistered=false;
     private final BroadcastReceiver p2pEvents=new BroadcastReceiver(){@Override public void onReceive(Context context,Intent intent){
         String a=intent.getAction();
         if(LocalReceiveService.ACTION_PEERS.equals(a))showP2pPeers(intent.getStringArrayListExtra("names"),intent.getStringArrayListExtra("addresses"));
         else if(LocalReceiveService.ACTION_PEER_FOUND.equals(a))onP2pPeerFound(intent.getStringExtra(LocalReceiveService.EXTRA_NAME),intent.getStringExtra(LocalReceiveService.EXTRA_HOST));
         else if(LocalReceiveService.ACTION_STATUS.equals(a)){String s=intent.getStringExtra("status");if(s!=null)Toast.makeText(MainActivity.this,s,Toast.LENGTH_SHORT).show();}
+        else if(LocalReceiveService.ACTION_INCOMING.equals(a)){String peer=intent.getStringExtra("peer");if(peer!=null){long incomingId=db.ensureChat(peer);if(chatId==incomingId)open(incomingId,chatTitle);else if(chatId<0)home();}}
     }};
     @Override protected void onPause(){if(p2pEventsRegistered){try{unregisterReceiver(p2pEvents);}catch(Exception ignored){}p2pEventsRegistered=false;}super.onPause();}
     private void onP2pPeerFound(String name,String host){
@@ -109,7 +110,7 @@ public class MainActivity extends Activity implements LanTransport.Listener, Blu
             ImageView avatar=avatarView(c.id,c.title,58);row.addView(avatar,lp(dp(58),dp(58)));
             LinearLayout details=new LinearLayout(this);details.setOrientation(1);details.setGravity(Gravity.CENTER_VERTICAL);details.setPadding(dp(12),0,0,0);details.addView(text(c.title,17,Color.WHITE,true));TextView last=text(c.lastMessage==null?"گفت‌وگوی جدید":c.lastMessage,13,Color.LTGRAY,false);last.setMaxLines(1);last.setEllipsize(android.text.TextUtils.TruncateAt.END);details.addView(last);row.addView(details,new LinearLayout.LayoutParams(0,dp(64),1));
             list.addView(row,lp(-1,dp(78)));View divider=new View(this);divider.setBackgroundColor(Color.rgb(55,56,61));list.addView(divider,lp(-1,dp(1)));
-            row.setOnClickListener(v->open(c.id,c.title));row.setOnLongClickListener(v->{chooseChatAvatar(c.id);return true;});
+            row.setOnClickListener(v->open(c.id,c.title));row.setOnLongClickListener(v->{new AlertDialog.Builder(this).setTitle(c.title).setItems(new String[]{"تغییر عکس مخاطب","حذف مخاطب و تمام پیام‌ها"},(d,w)->{if(w==0)chooseChatAvatar(c.id);else confirmDeleteChat(c.id,c.title);}).show();return true;});
         }};
         refresh.run();search.addTextChangedListener(new android.text.TextWatcher(){public void beforeTextChanged(CharSequence s,int a,int c,int f){}public void onTextChanged(CharSequence s,int a,int b,int c){refresh.run();}public void afterTextChanged(android.text.Editable e){}});
         LinearLayout bottom=new LinearLayout(this);bottom.setGravity(Gravity.CENTER_VERTICAL);bottom.setPadding(dp(14),dp(4),dp(14),dp(4));bottom.setBackgroundColor(Color.rgb(29,30,34));
@@ -169,7 +170,7 @@ public class MainActivity extends Activity implements LanTransport.Listener, Blu
         LinearLayout identity=new LinearLayout(this);identity.setOrientation(1);identity.setPadding(dp(10),0,0,0);identity.addView(text(title,17,Color.WHITE,true));identity.addView(text("اتصال محلی",11,Color.LTGRAY,false));header.addView(identity,new LinearLayout.LayoutParams(0,-2,1));
         TextView audioCall=text("☎",23,Color.rgb(0,190,150),true);audioCall.setGravity(Gravity.CENTER);header.addView(audioCall,lp(dp(42),dp(48)));audioCall.setOnClickListener(v->startLocalCall(id,title,false));
         TextView videoCall=text("▣",22,Color.rgb(0,160,245),true);videoCall.setGravity(Gravity.CENTER);header.addView(videoCall,lp(dp(42),dp(48)));videoCall.setOnClickListener(v->startLocalCall(id,title,true));
-        TextView more=text("⋮",28,Color.WHITE,true);more.setGravity(Gravity.CENTER);header.addView(more,lp(dp(38),dp(48)));more.setOnClickListener(v->new AlertDialog.Builder(this).setItems(new String[]{"تغییر نام مخاطب","تغییر عکس مخاطب","اتصال نزدیک / تغییر دستگاه"},(d,w)->{if(w==0)renameChat(id,title);else if(w==1)chooseChatAvatar(id);else connectNearby();}).show());
+        TextView more=text("⋮",28,Color.WHITE,true);more.setGravity(Gravity.CENTER);header.addView(more,lp(dp(38),dp(48)));more.setOnClickListener(v->new AlertDialog.Builder(this).setItems(new String[]{"تغییر نام مخاطب","تغییر عکس مخاطب","اتصال نزدیک / تغییر دستگاه","حذف مخاطب و تمام پیام‌ها"},(d,w)->{if(w==0)renameChat(id,title);else if(w==1)chooseChatAvatar(id);else if(w==2)connectNearby();else confirmDeleteChat(id,title);}).show());
         root.addView(header);
         body=new LinearLayout(this);body.setOrientation(1);root.addView(body,new LinearLayout.LayoutParams(-1,0,1));
         ScrollView sv=new ScrollView(this);sv.setFillViewport(true);LinearLayout msgs=new LinearLayout(this);msgs.setOrientation(1);msgs.setPadding(dp(10),dp(12),dp(10),dp(12));sv.addView(msgs);body.addView(sv,new LinearLayout.LayoutParams(-1,0,1));
@@ -178,6 +179,7 @@ public class MainActivity extends Activity implements LanTransport.Listener, Blu
             bubble.setMaxWidth(dp(280));bubble.setPadding(dp(14),dp(10),dp(14),dp(10));bubble.setBackground(shape(m.outgoing?Color.rgb(0,104,82):Color.rgb(49,50,56),m.outgoing?Color.rgb(0,145,112):Color.rgb(65,66,72)));
             if(m.attachment!=null){String attachmentPath=m.attachment;if(isAudioFile(attachmentPath)){bubble.setText("▶  پخش پیام صوتی  •  "+new File(attachmentPath).getName());bubble.setOnClickListener(v->playVoice(attachmentPath,bubble));}else bubble.setOnClickListener(v->openAttachment(attachmentPath));}
             if(m.outgoing&&db.hasPendingForChat(id)){bubble.setText(bubble.getText()+"\n◷ در انتظار ارسال");}
+            bubble.setOnLongClickListener(v->{new AlertDialog.Builder(this).setTitle("حذف پیام").setMessage("این پیام فقط از گوشی خودت حذف شود؟").setNegativeButton("لغو",null).setPositiveButton("حذف",(d,w)->{db.deleteMessage(m.id);open(chatId,chatTitle);}).show();return true;});
             LinearLayout line=new LinearLayout(this);line.setGravity(m.outgoing?Gravity.RIGHT:Gravity.LEFT);line.addView(bubble);LinearLayout.LayoutParams p=lp(-1,-2);p.bottomMargin=dp(8);msgs.addView(line,p);
         }
         sv.post(()->sv.fullScroll(View.FOCUS_DOWN));
@@ -260,6 +262,7 @@ public class MainActivity extends Activity implements LanTransport.Listener, Blu
         }
         configurePeer(chatId,chatTitle);Toast.makeText(this,"اتصال مخاطب را ذخیره کن و دوباره فایل را انتخاب کن",Toast.LENGTH_LONG).show();
     }
+    private void confirmDeleteChat(long id,String title){new AlertDialog.Builder(this).setTitle("حذف مخاطب").setMessage("مخاطب «"+title+"» و تمام پیام‌های ذخیره‌شدهٔ او از این گوشی حذف شوند؟ این کار قابل بازگشت نیست.").setNegativeButton("لغو",null).setPositiveButton("حذف",(d,w)->{db.deleteChat(id);if(chatId==id)home();else home();}).show();}
     @Override public void onBackPressed(){
         if(chatId>0){home();return;}
         long now=System.currentTimeMillis();
