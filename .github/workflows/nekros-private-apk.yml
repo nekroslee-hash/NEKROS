@@ -31,3 +31,5 @@ jobs:
 
 # V1 offline messenger build pipeline
 # Final source validation run
+
+# Rebuild after chat UX and persistent pairing update
