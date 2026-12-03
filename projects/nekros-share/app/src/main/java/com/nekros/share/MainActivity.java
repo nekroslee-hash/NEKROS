@@ -342,7 +342,7 @@ public class MainActivity extends Activity {
 
     private final class LocalHttpServer {
         private final AtomicBoolean running = new AtomicBoolean(false);
-        private final String accessKey = String.format(Locale.US, "%06d", new SecureRandom().nextInt(1000000));
+        private final String accessKey = String.format(Locale.US, "%08d", new SecureRandom().nextInt(100000000));
         private final ExecutorService clients = Executors.newCachedThreadPool();
         private ServerSocket serverSocket;
         private Thread acceptThread;
