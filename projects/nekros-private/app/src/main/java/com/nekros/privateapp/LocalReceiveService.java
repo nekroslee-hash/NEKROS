@@ -11,6 +11,7 @@ public final class LocalReceiveService extends Service implements LanTransport.L
     private static final String CHANNEL="nekros_local_receive";
     private LanTransport lan;
     private LocalStore db;
+    private NearbyDiscovery discovery;
     @Override public void onCreate(){
         super.onCreate();db=new LocalStore(this);createChannel();
         Notification notification;
@@ -25,7 +26,8 @@ public final class LocalReceiveService extends Service implements LanTransport.L
             .setSmallIcon(android.R.drawable.stat_notify_sync_noanim)
             .setOngoing(true).build();
         startForeground(47822,notification);
-        lan=new LanTransport(new File(getFilesDir(),"received"),this);lan.start();\n        discovery=new NearbyDiscovery(this,db.getSetting("display_name","کاربر"),peer->{});discovery.start();
+        lan=new LanTransport(new File(getFilesDir(),"received"),this);lan.start();
+        discovery=new NearbyDiscovery(this,db.getSetting("display_name","کاربر"),peer->{});discovery.start();
     }
     private void createChannel(){
         if(Build.VERSION.SDK_INT>=26){NotificationManager manager=getSystemService(NotificationManager.class);if(manager!=null)manager.createNotificationChannel(new NotificationChannel(CHANNEL,"دریافت محلی NEKROS",NotificationManager.IMPORTANCE_LOW));}
