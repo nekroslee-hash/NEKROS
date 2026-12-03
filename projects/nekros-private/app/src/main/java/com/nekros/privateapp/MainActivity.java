@@ -30,12 +30,15 @@ public class MainActivity extends Activity implements LanTransport.Listener, Blu
     private final int bg=Color.rgb(8,8,12),panel=Color.rgb(24,20,28),red=Color.rgb(0,168,132),muted=Color.rgb(174,165,180);
     private LocalStore db; private LanTransport lan; private BluetoothTransport bt; private LinearLayout root,body; private long chatId=-1; private String chatTitle="";
     private static final int PICK_FILE=41, REQUEST_BT_CONNECT=42, REQUEST_BT_ENABLE=43, REQUEST_BT_RECEIVE=44, REQUEST_BT_ENABLE_SEND=45, PICK_LOGO=46, PICK_AVATAR=47, PICK_PROFILE=48; private long lastBackPress=0; private boolean inSettings=false; private String pendingPin=""; private MediaRecorder recorder; private File voiceFile; private android.media.MediaPlayer voicePlayer; private long pendingAvatarChatId=-1; private NearbyDiscovery nearby;
-    @Override public void onCreate(Bundle b){super.onCreate(b);db=new LocalStore(this);getWindow().setStatusBarColor(bg);getWindow().setNavigationBarColor(bg);File receivedDir=new File(getFilesDir(),"received");lan=null;bt=new BluetoothTransport(receivedDir,this);nearby=null;ensureP2pPermissions();OutboxWorker.schedule(this);if(db.getSetting("pin_hash","").isEmpty())home();else pinGate();}
+    @Override public void onCreate(Bundle b){super.onCreate(b);db=new LocalStore(this);getWindow().setStatusBarColor(bg);getWindow().setNavigationBarColor(bg);File receivedDir=new File(getFilesDir(),"received");lan=null;bt=new BluetoothTransport(receivedDir,this);nearby=null;ensureP2pPermissions();ensureNotificationPermission();OutboxWorker.schedule(this);if(db.getSetting("pin_hash","").isEmpty())home();else pinGate();}
     private static final int REQUEST_P2P_PERMISSIONS=49;
     private void ensureP2pPermissions(){
         String permission=Build.VERSION.SDK_INT>=33?"android.permission.NEARBY_WIFI_DEVICES":Manifest.permission.ACCESS_FINE_LOCATION;
         if(checkSelfPermission(permission)==PackageManager.PERMISSION_GRANTED){startReceiveService();return;}
         requestPermissions(new String[]{permission},REQUEST_P2P_PERMISSIONS);
+    }
+    private void ensureNotificationPermission(){
+        if(Build.VERSION.SDK_INT>=33&&checkSelfPermission("android.permission.POST_NOTIFICATIONS")!=PackageManager.PERMISSION_GRANTED)requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"},50);
     }
     private void startReceiveService(){
         Intent service=new Intent(this,LocalReceiveService.class);
@@ -309,6 +312,7 @@ public class MainActivity extends Activity implements LanTransport.Listener, Blu
     }
     @Override public void onRequestPermissionsResult(int requestCode,String[] permissions,int[] grantResults){
         super.onRequestPermissionsResult(requestCode,permissions,grantResults);
+        if(requestCode==50){if(grantResults.length>0&&grantResults[0]==PackageManager.PERMISSION_GRANTED)Toast.makeText(this,"اعلان پیام‌های دریافتی فعال شد",Toast.LENGTH_SHORT).show();return;}
         if(requestCode==REQUEST_P2P_PERMISSIONS){if(grantResults.length>0&&grantResults[0]==PackageManager.PERMISSION_GRANTED)startReceiveService();else Toast.makeText(this,"برای اتصال مستقیم، مجوز دستگاه‌های نزدیک لازم است",Toast.LENGTH_LONG).show();return;}
         if(requestCode==REQUEST_BT_CONNECT){
             if(grantResults.length>0&&grantResults[0]==PackageManager.PERMISSION_GRANTED)bluetoothConnect();
