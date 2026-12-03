@@ -57,6 +57,8 @@ public class MainActivity extends Activity implements LanTransport.Listener, Blu
         if(host==null||host.trim().isEmpty())return;
         String alias=name==null||name.trim().isEmpty()?"گوشی نزدیک":name.trim();
         long id=db.ensureChat(alias);db.setPeerIp(id,host);
+        // Refresh queued sends with the newest Wi-Fi Direct peer address.
+        OutboxWorker.schedule(this);
         Toast.makeText(this,"اتصال مستقیم آماده است: "+alias,Toast.LENGTH_LONG).show();
         if(nearbyDialog!=null&&nearbyDialog.isShowing()){nearbyDialog.dismiss();nearbyDialog=null;}
         if(chatId<0)open(id,alias);
