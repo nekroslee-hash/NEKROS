@@ -381,14 +381,14 @@ public class MainActivity extends Activity implements LanTransport.Listener, Blu
     private void applyAppLogo(ImageView view){
         String path=db.getSetting("app_logo_path","");
         if(!path.isEmpty()&&new File(path).exists()){view.setImageBitmap(BitmapFactory.decodeFile(path));return;}
-        String icon=db.getSetting("app_logo_builtin","ic_menu_compass");
-        int res=getResources().getIdentifier(icon,"drawable","android");
-        view.setImageResource(res==0?android.R.drawable.sym_def_app_icon:res);
+        String icon=db.getSetting("app_logo_builtin","ic_logo_flower");
+        int res=getResources().getIdentifier(icon,"drawable",getPackageName());
+        view.setImageResource(res==0?R.drawable.ic_logo_flower:res);
     }
     private void chooseBuiltInLogo(){
-        String[] labels={"ماشین‌حساب","رادیو","قطب‌نما","دوربین","ابزارها","تقویم","جستجو","پوشه"};
-        String[] icons={"ic_menu_agenda","ic_lock_silent_mode_off","ic_menu_compass","ic_menu_camera","ic_menu_manage","ic_menu_my_calendar","ic_menu_search","ic_menu_gallery"};
-        new AlertDialog.Builder(this).setTitle("انتخاب لوگوی برنامه").setItems(labels,(d,which)->{
+        String[] labels={"گل صورتی (لوگوی اصلی)","ماشین‌حساب","رادیو","قطب‌نما","دوربین","ابزارها","تقویم","جستجو","پوشه"};
+        String[] icons={"ic_logo_flower","ic_camouflage_calculator","ic_camouflage_radio","ic_camouflage_compass","ic_camouflage_camera","ic_camouflage_tools","ic_camouflage_calendar","ic_camouflage_search","ic_camouflage_folder"};
+        new AlertDialog.Builder(this).setTitle("انتخاب ظاهر آیکون برنامه").setItems(labels,(d,which)->{
             db.setSetting("app_logo_builtin",icons[which]);db.setSetting("app_logo_path","");
             settings();
         }).show();
