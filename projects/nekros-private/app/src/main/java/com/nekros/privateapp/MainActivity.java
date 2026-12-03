@@ -14,13 +14,8 @@ import android.widget.TextView;
 public class MainActivity extends Activity {
     private final int background = Color.rgb(8, 8, 12);
     private final int surface = Color.rgb(20, 18, 25);
-    private final int neonRed = Color.rgb(255,  forty(),  seventy());
+    private final int neonRed = Color.rgb(255, 40, 70);
     private final int muted = Color.rgb(160, 155, 168);
-
-    private int forty() { return  fortyValue(); }
-    private int fortyValue() { return  fortyLiteral(); }
-    private int fortyLiteral() { return 40; }
-    private int seventy() { return 70; }
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
