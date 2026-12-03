@@ -309,6 +309,7 @@ public class MainActivity extends Activity implements LanTransport.Listener, Blu
     }
     @Override public void onRequestPermissionsResult(int requestCode,String[] permissions,int[] grantResults){
         super.onRequestPermissionsResult(requestCode,permissions,grantResults);
+        if(requestCode==REQUEST_P2P_PERMISSIONS){if(grantResults.length>0&&grantResults[0]==PackageManager.PERMISSION_GRANTED)startReceiveService();else Toast.makeText(this,"برای اتصال مستقیم، مجوز دستگاه‌های نزدیک لازم است",Toast.LENGTH_LONG).show();return;}
         if(requestCode==REQUEST_BT_CONNECT){
             if(grantResults.length>0&&grantResults[0]==PackageManager.PERMISSION_GRANTED)bluetoothConnect();
             else Toast.makeText(this,"برای اتصال بلوتوث، مجوز اتصال لازم است",Toast.LENGTH_LONG).show();
