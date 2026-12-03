@@ -31,7 +31,7 @@ public class BluetoothTransport {
                     try {
                         BluetoothSocket socket = server.accept();
                         pool.execute(() -> {
-                            try (BluetoothSocket s = socket) { TransferProtocol.receive(s.getInputStream(), receiveDir, listener); }
+                            try (BluetoothSocket s = socket) { TransferProtocol.receive(s.getInputStream(), receiveDir, new TransferProtocol.Listener(){ public void onMessage(String p,String b){main.post(()->listener.onMessage(p,b));} public void onFile(String p,File f){main.post(()->listener.onFile(p,f));} public void onState(String state){main.post(()->listener.onState(state));} }); }
                             catch (Exception e) { main.post(() -> listener.onState("دریافت Bluetooth ناموفق بود")); }
                         });
                     } catch (Exception e) {
