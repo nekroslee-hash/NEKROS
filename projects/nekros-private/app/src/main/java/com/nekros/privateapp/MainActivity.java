@@ -67,6 +67,31 @@ public class MainActivity extends Activity implements BluetoothTransport.Listene
         page.addView(bar,lp(-1,dp(52)));
         body=vertical();ScrollView scroll=new ScrollView(this);scroll.setFillViewport(true);scroll.setClipToPadding(false);scroll.addView(body);page.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
         setContentView(root);
+        addFloatingMascot();
+    }
+    private void addFloatingMascot(){
+        try {
+            Bitmap bitmap=BitmapFactory.decodeResource(getResources(),R.drawable.all_share_mascot);
+            if(bitmap==null)return;
+            ImageView mascot=new ImageView(this);
+            mascot.setImageBitmap(bitmap);
+            mascot.setScaleType(ImageView.ScaleType.FIT_CENTER);
+            mascot.setContentDescription("شخصیت شناور");
+            mascot.setBackgroundColor(Color.TRANSPARENT);
+            mascot.setElevation(dp(12));
+            FrameLayout.LayoutParams params=new FrameLayout.LayoutParams(dp(64),dp(104),Gravity.RIGHT|Gravity.CENTER_VERTICAL);
+            params.rightMargin=dp(3);
+            root.addView(mascot,params);
+            mascot.setOnTouchListener(new View.OnTouchListener(){
+                float downX,downY,startX,startY;
+                @Override public boolean onTouch(View v,MotionEvent e){
+                    FrameLayout.LayoutParams p=(FrameLayout.LayoutParams)v.getLayoutParams();
+                    if(e.getAction()==MotionEvent.ACTION_DOWN){downX=e.getRawX();downY=e.getRawY();startX=v.getX();startY=v.getY();return true;}
+                    if(e.getAction()==MotionEvent.ACTION_MOVE){p.gravity=Gravity.TOP|Gravity.LEFT;p.leftMargin=Math.max(0,Math.min(root.getWidth()-v.getWidth(),(int)(startX+e.getRawX()-downX)));p.topMargin=Math.max(0,Math.min(root.getHeight()-v.getHeight(),(int)(startY+e.getRawY()-downY)));v.setLayoutParams(p);return true;}
+                    return e.getAction()==MotionEvent.ACTION_UP||e.getAction()==MotionEvent.ACTION_CANCEL;
+                }
+            });
+        }catch(Exception e){android.util.Log.e("ALL_SHARE","Mascot could not be displayed",e);}
     }
     private TextView button(String value,Runnable r){TextView t=text(value,14,white,true);t.setGravity(Gravity.CENTER);t.setPadding(dp(12),dp(12),dp(12),dp(12));t.setBackground(shape(Color.rgb(75,43,127),Color.rgb(135,91,212),18));t.setElevation(dp(3));t.setOnClickListener(v->r.run());return t;}
     private void heading(String s){TextView t=text(s,17,white,true);LinearLayout.LayoutParams p=lp(-1,-2);p.topMargin=dp(18);p.bottomMargin=dp(10);body.addView(t,p);}
@@ -143,7 +168,8 @@ public class MainActivity extends Activity implements BluetoothTransport.Listene
     @Override public void onFile(String peer,File file){runOnUiThread(()->{long id=db.ensureChat(peer);db.setPeerAlias(id,peer);db.addMessage(id,"فایل دریافت شد",false,file.getAbsolutePath());if(activeChat==id)openChat(id,peer);else home();});}
     @Override public void onState(String state){runOnUiThread(()->toast(state));}
     @Override public void onRequestPermissionsResult(int req,String[] p,int[] g){super.onRequestPermissionsResult(req,p,g);boolean ok=g.length>0&&g[0]==PackageManager.PERMISSION_GRANTED;if(req==REQ_WIFI){if(ok)startReceiver();else toast("مجوز دستگاه‌های نزدیک لازم است");}else if(req==REQ_BT){if(ok)startBluetooth();else toast("مجوز Bluetooth لازم است");}}
-    private long lastBackPress=0;\n    @Override public void onBackPressed(){long now=System.currentTimeMillis();if(activeChat>=0){home();return;}if(now-lastBackPress<2000){finish();return;}lastBackPress=now;toast("برای خروج، دوباره دکمه بازگشت را بزنید");}
+    private long lastBackPress=0;
+    @Override public void onBackPressed(){long now=System.currentTimeMillis();if(activeChat>=0){home();return;}if(now-lastBackPress<2000){finish();return;}lastBackPress=now;toast("برای خروج، دوباره دکمه بازگشت را بزنید");}
     @Override protected void onDestroy(){if(bluetooth!=null)bluetooth.stop();if(db!=null)db.close();super.onDestroy();}
     private class Galaxy extends View{
         private final Paint p=new Paint(3);private final Random random=new Random(17);
