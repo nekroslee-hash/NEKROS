@@ -63,7 +63,7 @@ public class MainActivity extends Activity implements BluetoothTransport.Listene
         backgroundAnimator=android.animation.ValueAnimator.ofFloat(0f,1f);backgroundAnimator.setDuration(5200);backgroundAnimator.setRepeatCount(android.animation.ValueAnimator.INFINITE);backgroundAnimator.setRepeatMode(android.animation.ValueAnimator.REVERSE);
         backgroundAnimator.addUpdateListener(a->{float v=(Float)a.getAnimatedValue();int c1=blend(Color.rgb(255,239,249),Color.rgb(239,247,255),v),c2=blend(Color.rgb(246,239,255),Color.rgb(255,239,249),v);bg.setColors(new int[]{c1,c2,Color.rgb(239,247,255)});});backgroundAnimator.start();
         LinearLayout header=horizontal();
-        ImageView logo=new ImageView(this);logo.setImageResource(com.nekros.privateapp.R.drawable.ic_logo_flower);
+        ImageView logo=new ImageView(this);logo.setImageResource(com.nekros.privateapp.R.drawable.rose_logo);
         logo.setScaleType(ImageView.ScaleType.CENTER_CROP);logo.setBackground(rounded(Color.WHITE,Color.rgb(244,205,229),18));logo.setClipToOutline(true);
         header.addView(logo,lp(dp(48),dp(48)));
         LinearLayout names=vertical();names.setPadding(dp(10),0,0,0);
