@@ -143,7 +143,7 @@ public class MainActivity extends Activity implements BluetoothTransport.Listene
     @Override public void onFile(String peer,File file){runOnUiThread(()->{long id=db.ensureChat(peer);db.setPeerAlias(id,peer);db.addMessage(id,"فایل دریافت شد",false,file.getAbsolutePath());if(activeChat==id)openChat(id,peer);else home();});}
     @Override public void onState(String state){runOnUiThread(()->toast(state));}
     @Override public void onRequestPermissionsResult(int req,String[] p,int[] g){super.onRequestPermissionsResult(req,p,g);boolean ok=g.length>0&&g[0]==PackageManager.PERMISSION_GRANTED;if(req==REQ_WIFI){if(ok)startReceiver();else toast("مجوز دستگاه‌های نزدیک لازم است");}else if(req==REQ_BT){if(ok)startBluetooth();else toast("مجوز Bluetooth لازم است");}}
-    @Override public void onBackPressed(){if(activeChat>=0)home();else super.onBackPressed();}
+    private long lastBackPress=0;\n    @Override public void onBackPressed(){long now=System.currentTimeMillis();if(activeChat>=0){home();return;}if(now-lastBackPress<2000){finish();return;}lastBackPress=now;toast("برای خروج، دوباره دکمه بازگشت را بزنید");}
     @Override protected void onDestroy(){if(bluetooth!=null)bluetooth.stop();if(db!=null)db.close();super.onDestroy();}
     private class Galaxy extends View{
         private final Paint p=new Paint(3);private final Random random=new Random(17);
