@@ -165,6 +165,7 @@ public class MainActivity extends Activity implements LanTransport.Listener, Blu
         }).show();
     }
     private void open(long id,String title){
+        try{
         chatId=id;chatTitle=title;
         String notificationPeer=db.getPeerAlias(id);if(notificationPeer==null||notificationPeer.isEmpty())notificationPeer=title;((NotificationManager)getSystemService(NOTIFICATION_SERVICE)).cancel(notificationPeer.hashCode() ^ 0x4e4b0000);
         root=new LinearLayout(this);root.setOrientation(1);root.setPadding(0,0,0,0);root.setBackgroundColor(Color.rgb(29,30,34));
@@ -198,6 +199,11 @@ public class MainActivity extends Activity implements LanTransport.Listener, Blu
         TextView send=text("➤",24,Color.WHITE,true);send.setGravity(Gravity.CENTER);send.setBackground(shape(Color.rgb(0,150,220),Color.rgb(0,150,220)));compose.addView(send,lp(dp(46),dp(46)));send.setOnClickListener(v->{String message=input.getText().toString().trim();if(!message.isEmpty())sendInChat(message);});
         body.addView(compose);
         setContentView(root);
+        }catch(RuntimeException e){
+            android.util.Log.e("NEKROS","Failed to open conversation id="+id,e);
+            Toast.makeText(this,"باز کردن گفت‌وگو با خطا روبه‌رو شد؛ برنامه بسته نمی‌شود",Toast.LENGTH_LONG).show();
+            home();
+        }
     }
     private void renameChat(long id,String old){
         EditText name=field("نام مخاطب");name.setText(old);
@@ -236,11 +242,22 @@ public class MainActivity extends Activity implements LanTransport.Listener, Blu
         }catch(Exception e){Toast.makeText(this,"دسترسی به Bluetooth ممکن نشد",Toast.LENGTH_SHORT).show();}
     }
     private void sendInChat(String message){
-        String ip=db.getPeerIp(chatId),mac=db.getPeerBluetooth(chatId);
-        if(!ip.isEmpty()){db.addMessage(chatId,message,true,null);db.enqueueOutgoing(chatId,ip,chatTitle,db.getSetting("display_name","مصطفی"),message,null,null);OutboxWorker.schedule(this);open(chatId,chatTitle);return;}
-        if(!mac.isEmpty()){sendBluetoothToSaved(message);return;}
-        configurePeer(chatId,chatTitle);
-        Toast.makeText(this,"اتصال مخاطب را یک‌بار ذخیره کن؛ سپس پیام را دوباره بفرست",Toast.LENGTH_LONG).show();
+        try{
+            String ip=db.getPeerIp(chatId),mac=db.getPeerBluetooth(chatId);
+            if(!ip.isEmpty()){
+                db.addMessage(chatId,message,true,null);
+                db.enqueueOutgoing(chatId,ip,chatTitle,db.getSetting("display_name","مصطفی"),message,null,null);
+                try{OutboxWorker.schedule(this);}catch(RuntimeException workerError){android.util.Log.e("NEKROS","Could not schedule outgoing message",workerError);}
+                open(chatId,chatTitle);return;
+            }
+            if(!mac.isEmpty()){sendBluetoothToSaved(message);return;}
+            configurePeer(chatId,chatTitle);
+            Toast.makeText(this,"اتصال مخاطب را یک‌بار ذخیره کن؛ سپس پیام را دوباره بفرست",Toast.LENGTH_LONG).show();
+        }catch(RuntimeException e){
+            android.util.Log.e("NEKROS","Failed to send message",e);
+            Toast.makeText(this,"ارسال پیام با خطا روبه‌رو شد؛ برنامه بسته نمی‌شود",Toast.LENGTH_LONG).show();
+            if(chatId>0)open(chatId,chatTitle);
+        }
     }
     private void sendBluetoothToSaved(String message){
         if(Build.VERSION.SDK_INT>=31&&checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT)!=PackageManager.PERMISSION_GRANTED){requestPermissions(new String[]{Manifest.permission.BLUETOOTH_CONNECT},REQUEST_BT_CONNECT);return;}
