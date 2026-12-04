@@ -147,6 +147,7 @@ public final class LocalReceiveService extends Service implements LanTransport.L
         Intent event=new Intent(ACTION_INCOMING);event.setPackage(getPackageName());event.putExtra("peer",peer);sendBroadcast(event);
     }
     @Override public void onFile(String peer,File file){
+        ReceivedFileStore.saveToDownloads(this,file);
         long id=db.ensureChat(peer);db.setPeerAlias(id,peer);db.addMessage(id,"فایل دریافت شد",false,file.getAbsolutePath());showIncomingNotification(peer,file.getName(),true);
         Intent event=new Intent(ACTION_INCOMING);event.setPackage(getPackageName());event.putExtra("peer",peer);sendBroadcast(event);
     }
