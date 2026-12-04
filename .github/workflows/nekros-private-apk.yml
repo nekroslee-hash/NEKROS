@@ -1,0 +1,61 @@
+name: Build NEKROS PRIVATE APK
+on:
+  push:
+    paths:
+      - "projects/nekros-private/**"
+      - ".github/workflows/nekros-private-apk.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+      - name: Build debug APK
+        working-directory: projects/nekros-private
+        run: gradle assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nekros-private-debug-apk
+          path: projects/nekros-private/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
+
+# V1 offline messenger build pipeline
+# Final source validation run
+
+# Rebuild after chat UX and persistent pairing update
+
+# Rebuild for imo-style interface and local service discovery
+
+# Rebuild after persistent outbox, foreground receive service, and voice improvements
+
+# Rebuild after fixing local receiver and adding built-in app logo options
+
+# Rebuild with flower branding and privacy icon set
+
+# Rebuild after Wi-Fi Direct transport integration and peer IP handshake
+
+# Verify Wi-Fi Direct integration after resource XML correction
+
+# Rebuild after background notifications and Wi-Fi Direct receiver-mode changes
+
+# Rebuild after fixing calendar icon vector XML
+
+# Rebuild with latest Wi-Fi Direct peer refresh and outbox fixes
+
+# Build local WebRTC audio and video calling implementation
+
+# Rebuild after final local call notification icon correction
+
+# Rebuild after Android Build import fix in CallActivity
+
+# Rebuild after live chat refresh and local deletion controls

@@ -1,0 +1,24 @@
+plugins { id 'com.android.application' }
+
+android {
+    namespace 'com.nekros.privateapp'
+    compileSdk 35
+    defaultConfig {
+        applicationId 'com.nekros.privateapp'
+        minSdk 29
+        targetSdk 35
+        versionCode 4
+        versionName '2.0.0'
+    }
+    // Keep the debug build unshrunk: the previous forced R8/resource shrinking
+    // made runtime behavior unsafe to validate on-device.
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    implementation 'androidx.core:core:1.15.0'
+    implementation 'androidx.work:work-runtime:2.10.0'
+}
