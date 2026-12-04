@@ -34,3 +34,7 @@ Native Android Java application for nearby phone-to-phone messaging. Android 10+
 
 ## Build
 Java 17, Gradle 8.9, Android SDK 35. Run `gradle assembleDebug`.
+
+
+## Rebuilt messenger interface
+The app now uses a minimal pastel messenger UI with animated boy/girl avatars, editable profile name/photo, local Wi-Fi/Wi-Fi Direct and paired Bluetooth messaging, and local file sending/receiving. The provided pink flower photo is used as the app logo.
