@@ -7,8 +7,8 @@ android {
         applicationId 'com.nekros.privateapp'
         minSdk 29
         targetSdk 35
-        versionCode 3
-        versionName '1.0.0'
+        versionCode 4
+        versionName '2.0.0'
     }
     // Keep the debug build unshrunk: the previous forced R8/resource shrinking
     // made runtime behavior unsafe to validate on-device.
