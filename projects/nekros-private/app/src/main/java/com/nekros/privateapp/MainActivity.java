@@ -35,6 +35,7 @@ public class MainActivity extends Activity implements BluetoothTransport.Listene
     @Override public void onCreate(Bundle state){
         super.onCreate(state);
         db=new LocalStore(this);
+        if("NEKROS".equals(db.getSetting("app_title","NEKROS"))||"NEKROS PRIVATE".equals(db.getSetting("app_title","NEKROS")))db.setSetting("app_title","SHARE GAP");
         getWindow().setStatusBarColor(Color.rgb(45,34,57));
         getWindow().setNavigationBarColor(Color.rgb(45,34,57));
         getWindow().getDecorView().setSystemUiVisibility(0);
@@ -68,7 +69,7 @@ public class MainActivity extends Activity implements BluetoothTransport.Listene
         logo.setScaleType(ImageView.ScaleType.CENTER_CROP);logo.setBackground(rounded(Color.WHITE,Color.rgb(244,205,229),18));logo.setClipToOutline(true);
         header.addView(logo,lp(dp(48),dp(48)));
         LinearLayout names=vertical();names.setPadding(dp(10),0,0,0);
-        names.addView(label(db.getSetting("app_title","NEKROS"),19,ink,true));
+        names.addView(label("SHARE GAP",19,ink,true));
         names.addView(label(subtitle,11,purple,false));
         header.addView(names,new LinearLayout.LayoutParams(0,-2,1));
         ImageView profile=new ImageView(this);profile.setScaleType(ImageView.ScaleType.CENTER_CROP);profile.setBackground(rounded(Color.WHITE,Color.rgb(244,205,229),30));profile.setClipToOutline(true);String profilePath=db.getSetting("profile_photo_path","");if(!profilePath.isEmpty()&&new File(profilePath).exists())profile.setImageURI(Uri.fromFile(new File(profilePath)));else profile.setImageResource(android.R.drawable.sym_def_app_icon);header.addView(profile,lp(dp(44),dp(44)));
@@ -127,7 +128,7 @@ public class MainActivity extends Activity implements BluetoothTransport.Listene
         ImageView heroLogo=new ImageView(this);heroLogo.setImageResource(R.drawable.rose_logo);heroLogo.setScaleType(ImageView.ScaleType.CENTER_CROP);heroLogo.setBackground(rounded(Color.WHITE,Color.rgb(244,205,229),24));heroLogo.setClipToOutline(true);heroLogo.setElevation(dp(4));
         LinearLayout.LayoutParams logoLp=lp(dp(88),dp(88));logoLp.gravity=Gravity.CENTER;logoLp.bottomMargin=dp(8);hero.addView(heroLogo,logoLp);
         TextView sparkle=label("✦   ✿   ✦",18,pink,true);sparkle.setGravity(Gravity.CENTER);hero.addView(sparkle,lp(-1,dp(24)));
-        TextView welcome=label("دنیای کوچک NEKROS",21,ink,true);welcome.setGravity(Gravity.CENTER);hero.addView(welcome,lp(-1,dp(34)));
+        TextView welcome=label("دنیای کوچک SHARE GAP",21,ink,true);welcome.setGravity(Gravity.CENTER);hero.addView(welcome,lp(-1,dp(34)));
         TextView desc=label("با دوستانت، حتی بدون اینترنت حرف بزن",12,muted,false);desc.setGravity(Gravity.CENTER);hero.addView(desc,lp(-1,dp(25)));
         TextView connect=action("⌁   اتصال به گوشی نزدیک",this::connectNearby);LinearLayout.LayoutParams cp=lp(-1,dp(48));cp.topMargin=dp(4);hero.addView(connect,cp);
         content.addView(hero,lp(-1,-2));
@@ -174,7 +175,7 @@ public class MainActivity extends Activity implements BluetoothTransport.Listene
         row.addView(avatar,lp(dp(54),dp(58)));
         LinearLayout texts=vertical();texts.setPadding(dp(10),0,0,0);
         texts.addView(label(c.title,15,ink,true));texts.addView(label(c.lastMessage==null?"گفت‌وگوی جدید":c.lastMessage,12,muted,false));
-        row.addView(texts,new LinearLayout.LayoutParams(0,-2,1));TextView arrow=label("‹",28,pink,true);row.addView(arrow);
+        row.addView(texts,new LinearLayout.LayoutParams(0,-2,1));TextView del=label("🗑",18,Color.rgb(205,83,125),true);del.setGravity(Gravity.CENTER);del.setContentDescription("حذف مخاطب");row.addView(del,lp(dp(38),dp(44)));del.setOnClickListener(v->new AlertDialog.Builder(this).setMessage("این مخاطب و تمام پیام‌هایش حذف شوند؟").setNegativeButton("لغو",null).setPositiveButton("حذف",(x,y)->{db.deleteChat(c.id);home();}).show());TextView arrow=label("‹",28,pink,true);row.addView(arrow);
         LinearLayout.LayoutParams p=lp(-1,dp(76));p.bottomMargin=dp(8);content.addView(row,p);row.setOnClickListener(v->click.run());
         row.setOnLongClickListener(v->{new AlertDialog.Builder(this).setItems(new String[]{"تغییر نام","تغییر عکس","حذف مخاطب"},(d,w)->{if(w==0)renameContact(c);else if(w==1){avatarTarget=c.id;pickImage(PICK_AVATAR);}else new AlertDialog.Builder(this).setMessage("این مخاطب و پیام‌هایش حذف شوند؟").setNegativeButton("لغو",null).setPositiveButton("حذف",(x,y)->{db.deleteChat(c.id);home();}).show();}).show();return true;});
     }
