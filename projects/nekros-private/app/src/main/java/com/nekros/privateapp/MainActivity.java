@@ -54,7 +54,7 @@ public class MainActivity extends Activity implements BluetoothTransport.Listene
     private LinearLayout horizontal(){LinearLayout l=new LinearLayout(this);l.setOrientation(0);l.setGravity(Gravity.CENTER_VERTICAL);return l;}
     private LinearLayout.LayoutParams lp(int w,int h){return new LinearLayout.LayoutParams(w,h);}
     private void animateFloat(View v){v.animate().translationY(-dp(7)).setDuration(1500).setInterpolator(new AccelerateDecelerateInterpolator()).withEndAction(()->v.animate().translationY(0).setDuration(1500).setInterpolator(new AccelerateDecelerateInterpolator()).withEndAction(()->animateFloat(v)).start()).start();}
-    private int blend(int a,int b,float f){return new android.animation.ArgbEvaluator().evaluate(f,a,b);}
+    private int blend(int a,int b,float f){int r=(int)(Color.red(a)*(1f-f)+Color.red(b)*f),g=(int)(Color.green(a)*(1f-f)+Color.green(b)*f),bl=(int)(Color.blue(a)*(1f-f)+Color.blue(b)*f);return Color.rgb(r,g,bl);}
     private void shell(String subtitle){
         page=vertical();page.setPadding(dp(16),dp(12),dp(16),dp(12));
         GradientDrawable bg=new GradientDrawable(GradientDrawable.Orientation.TL_BR,new int[]{Color.rgb(255,239,249),Color.rgb(246,239,255),Color.rgb(239,247,255)});
