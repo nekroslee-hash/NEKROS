@@ -27,7 +27,7 @@ public class MainActivity extends Activity implements BluetoothTransport.Listene
     private String activeTitle="";
     private static final int PICK_AVATAR=81, PICK_FILE=82, PICK_PROFILE=83, REQ_BT=84, REQ_WIFI=85, REQ_NOTIFICATIONS=86;
     private long avatarTarget=-1;
-    private boolean receivers=false;
+    private boolean receivers=false;\n    private android.animation.ValueAnimator backgroundAnimator;
     private final int ink=Color.rgb(43,34,55), muted=Color.rgb(130,116,143), pink=Color.rgb(242,126,183), purple=Color.rgb(139,112,205), paper=Color.rgb(255,248,253);
 
     @Override public void onCreate(Bundle state){
@@ -53,10 +53,10 @@ public class MainActivity extends Activity implements BluetoothTransport.Listene
     private LinearLayout horizontal(){LinearLayout l=new LinearLayout(this);l.setOrientation(0);l.setGravity(Gravity.CENTER_VERTICAL);return l;}
     private LinearLayout.LayoutParams lp(int w,int h){return new LinearLayout.LayoutParams(w,h);}
     private void animateFloat(View v){v.animate().translationY(-dp(7)).setDuration(1500).setInterpolator(new AccelerateDecelerateInterpolator()).withEndAction(()->v.animate().translationY(0).setDuration(1500).setInterpolator(new AccelerateDecelerateInterpolator()).withEndAction(()->animateFloat(v)).start()).start();}
-    private void shell(String subtitle){
+    private int blend(int a,int b,float f){return android.animation.ArgbEvaluator.getInstance().evaluate(f,a,b);}\n    private void shell(String subtitle){
         page=vertical();page.setPadding(dp(16),dp(12),dp(16),dp(12));
         GradientDrawable bg=new GradientDrawable(GradientDrawable.Orientation.TL_BR,new int[]{Color.rgb(255,239,249),Color.rgb(246,239,255),Color.rgb(239,247,255)});
-        page.setBackground(bg);
+        page.setBackground(bg);\n        if(backgroundAnimator!=null)backgroundAnimator.cancel();\n        backgroundAnimator=android.animation.ValueAnimator.ofFloat(0f,1f);backgroundAnimator.setDuration(5200);backgroundAnimator.setRepeatCount(android.animation.ValueAnimator.INFINITE);backgroundAnimator.setRepeatMode(android.animation.ValueAnimator.REVERSE);\n        backgroundAnimator.addUpdateListener(a->{float v=(Float)a.getAnimatedValue();int c1=blend(Color.rgb(255,239,249),Color.rgb(239,247,255),v),c2=blend(Color.rgb(246,239,255),Color.rgb(255,239,249),v);bg.setColors(new int[]{c1,c2,Color.rgb(239,247,255)});});backgroundAnimator.start();
         LinearLayout header=horizontal();
         ImageView logo=new ImageView(this);logo.setImageResource(com.nekros.privateapp.R.drawable.ic_logo_flower);
         logo.setScaleType(ImageView.ScaleType.CENTER_CROP);logo.setBackground(rounded(Color.WHITE,Color.rgb(244,205,229),18));logo.setClipToOutline(true);
