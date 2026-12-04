@@ -237,7 +237,7 @@ public class MainActivity extends Activity implements BluetoothTransport.Listene
     private void sendMessage(long id,String title,String body){
         db.addMessage(id,body,true,null);String ip=db.getPeerIp(id),mac=db.getPeerBluetooth(id);
         if(!ip.isEmpty()){db.enqueueOutgoing(id,ip,db.getPeerAlias(id).isEmpty()?title:db.getPeerAlias(id),db.getSetting("display_name","NEKROS"),body,null,null);OutboxWorker.schedule(this);openChat(id,title);return;}
-        if(!mac.isEmpty()){sendBluetoothMessage(id,title,mac,body);return;}
+        if(!mac.isEmpty()){db.addMessage(id,body,true,null);sendBluetoothMessage(id,title,mac,body);return;}
         openChat(id,title);new AlertDialog.Builder(this).setTitle("روش اتصال").setItems(new String[]{"تنظیم Wi‑Fi","انتخاب Bluetooth","جست‌وجوی گوشی نزدیک"},(d,w)->{if(w==0)configureWifi(id,title);else if(w==1)configureBluetooth(id,title);else connectNearby();}).show();
     }
     private void sendBluetoothMessage(long id,String title,String mac,String body){
@@ -248,7 +248,7 @@ public class MainActivity extends Activity implements BluetoothTransport.Listene
     private void pickFile(){Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT);i.setType("*/*");i.addCategory(Intent.CATEGORY_OPENABLE);startActivityForResult(i,PICK_FILE);}
     private void pickImage(int request){Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT);i.setType("image/*");i.addCategory(Intent.CATEGORY_OPENABLE);startActivityForResult(i,request);}
     @Override protected void onActivityResult(int request,int result,Intent data){
-        super.onActivityResult(request,result,data);if(result!=RESULT_OK||data==null||data.getData()==null)return;
+        super.onActivityResult(request,result,data);if(request==REQ_BT&&result==RESULT_OK){startBluetooth();return;}if(result!=RESULT_OK||data==null||data.getData()==null)return;
         if(request==PICK_PROFILE||request==PICK_AVATAR){try{String target=request==PICK_PROFILE?"profile_photo.jpg":"avatar_"+avatarTarget+".jpg";File f=new File(getFilesDir(),target);copyUri(data.getData(),f);if(request==PICK_PROFILE)db.setSetting("profile_photo_path",f.getAbsolutePath());else db.setSetting("chat_avatar_"+avatarTarget,f.getAbsolutePath());if(activeChat>=0)openChat(activeChat,activeTitle);else home();}catch(Exception e){toast("ذخیره تصویر ناموفق بود");}return;}
         if(request==PICK_FILE&&activeChat>=0){try{String name="file_"+System.currentTimeMillis();Cursor c=getContentResolver().query(data.getData(),null,null,null,null);if(c!=null){if(c.moveToFirst()){int k=c.getColumnIndex(OpenableColumns.DISPLAY_NAME);if(k>=0)name=c.getString(k);}c.close();}File dir=new File(getFilesDir(),"outgoing");dir.mkdirs();File f=new File(dir,System.currentTimeMillis()+"_"+name.replaceAll("[\\\\/:*?\"<>|]","_"));copyUri(data.getData(),f);sendFile(activeChat,activeTitle,f,name);}catch(Exception e){toast("خواندن فایل انتخاب‌شده ناموفق بود");}}
     }
