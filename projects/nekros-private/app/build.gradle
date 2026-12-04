@@ -10,14 +10,8 @@ android {
         versionCode 3
         versionName '1.0.0'
     }
-    buildTypes {
-        debug {
-            debuggable false
-            minifyEnabled true
-            shrinkResources true
-            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
-        }
-    }
+    // Keep the debug build unshrunk: the previous forced R8/resource shrinking
+    // made runtime behavior unsafe to validate on-device.
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
