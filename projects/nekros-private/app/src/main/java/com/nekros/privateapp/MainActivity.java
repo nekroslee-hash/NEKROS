@@ -23,6 +23,7 @@ public class MainActivity extends Activity implements BluetoothTransport.Listene
     private LocalStore db;
     private BluetoothTransport bluetooth;
     private LinearLayout page, content;
+    private FrameLayout rootFrame;
     private long activeChat=-1;
     private String activeTitle="";
     private static final int PICK_AVATAR=81, PICK_FILE=82, PICK_PROFILE=83, REQ_BT=84, REQ_WIFI=85, REQ_NOTIFICATIONS=86;
@@ -77,7 +78,8 @@ public class MainActivity extends Activity implements BluetoothTransport.Listene
         ScrollView scroll=new ScrollView(this);scroll.setFillViewport(true);
         content=vertical();content.setPadding(0,0,0,dp(14));scroll.addView(content);
         page.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
-        setContentView(page);
+        rootFrame=new FrameLayout(this);rootFrame.addView(page,new FrameLayout.LayoutParams(-1,-1));
+        setContentView(rootFrame);
     }
     private TextView action(String text,Runnable run){
         TextView b=label(text,14,ink,true);b.setGravity(Gravity.CENTER);b.setPadding(dp(14),dp(13),dp(14),dp(13));
@@ -122,13 +124,11 @@ public class MainActivity extends Activity implements BluetoothTransport.Listene
         activeChat=-1;shell("پیام‌رسان خصوصی • آفلاین");
         LinearLayout hero=vertical();hero.setGravity(Gravity.CENTER);hero.setPadding(dp(12),dp(12),dp(12),dp(16));
         hero.setBackground(rounded(Color.rgb(255,255,255),Color.rgb(245,218,238),26));
-        TextView sparkle=label("✦   ✿   ✦",20,pink,true);sparkle.setGravity(Gravity.CENTER);hero.addView(sparkle,lp(-1,dp(28)));animateFloat(sparkle);
+        ImageView heroLogo=new ImageView(this);heroLogo.setImageResource(R.drawable.rose_logo);heroLogo.setScaleType(ImageView.ScaleType.CENTER_CROP);heroLogo.setBackground(rounded(Color.WHITE,Color.rgb(244,205,229),24));heroLogo.setClipToOutline(true);heroLogo.setElevation(dp(4));
+        LinearLayout.LayoutParams logoLp=lp(dp(88),dp(88));logoLp.gravity=Gravity.CENTER;logoLp.bottomMargin=dp(8);hero.addView(heroLogo,logoLp);
+        TextView sparkle=label("✦   ✿   ✦",18,pink,true);sparkle.setGravity(Gravity.CENTER);hero.addView(sparkle,lp(-1,dp(24)));
         TextView welcome=label("دنیای کوچک NEKROS",21,ink,true);welcome.setGravity(Gravity.CENTER);hero.addView(welcome,lp(-1,dp(34)));
         TextView desc=label("با دوستانت، حتی بدون اینترنت حرف بزن",12,muted,false);desc.setGravity(Gravity.CENTER);hero.addView(desc,lp(-1,dp(25)));
-        LinearLayout dolls=horizontal();dolls.setGravity(Gravity.CENTER);dolls.setPadding(0,dp(8),0,dp(8));
-        CharacterView boy=new CharacterView(this,false);CharacterView girl=new CharacterView(this,true);
-        dolls.addView(boy,lp(dp(112),dp(138)));dolls.addView(girl,lp(dp(112),dp(138)));
-        hero.addView(dolls,lp(-1,dp(145)));animateFloat(boy);animateFloat(girl);
         TextView connect=action("⌁   اتصال به گوشی نزدیک",this::connectNearby);LinearLayout.LayoutParams cp=lp(-1,dp(48));cp.topMargin=dp(4);hero.addView(connect,cp);
         content.addView(hero,lp(-1,-2));
         LinearLayout buttons=horizontal();LinearLayout.LayoutParams bp=lp(-1,dp(54));bp.topMargin=dp(12);
@@ -138,6 +138,28 @@ public class MainActivity extends Activity implements BluetoothTransport.Listene
         List<LocalStore.Chat> all=db.getChats("");
         if(all.isEmpty()){emptyState("هنوز مخاطبی نداری","یک مخاطب اضافه کن یا گوشی نزدیک را پیدا کن.");}
         else for(LocalStore.Chat c:all){contactRow(c,()->openChat(c.id,c.title));}
+        addFloatingDoll();
+    }
+    private void addFloatingDoll(){
+        if(rootFrame==null)return;
+        boolean girl="girl".equals(db.getSetting("profile_character","girl"));
+        CharacterView doll=new CharacterView(this,girl);
+        String photo=db.getSetting("profile_photo_path","");
+        if(!photo.isEmpty()&&new File(photo).exists())doll.setPhoto(photo);
+        doll.setElevation(dp(12));doll.setContentDescription("عروسک متحرک؛ برای جابه‌جایی نگه دار و بکش");
+        FrameLayout.LayoutParams params=new FrameLayout.LayoutParams(dp(76),dp(94),Gravity.TOP|Gravity.LEFT);
+        params.leftMargin=dp(12);params.topMargin=dp(190);
+        rootFrame.addView(doll,params);
+        final float[] last={0,0};final float[] origin={0,0};
+        doll.setOnTouchListener((v,event)->{
+            if(event.getAction()==android.view.MotionEvent.ACTION_DOWN){last[0]=event.getRawX();last[1]=event.getRawY();origin[0]=v.getX();origin[1]=v.getY();return true;}
+            if(event.getAction()==android.view.MotionEvent.ACTION_MOVE){
+                float nx=origin[0]+event.getRawX()-last[0],ny=origin[1]+event.getRawY()-last[1];
+                float maxX=Math.max(0,rootFrame.getWidth()-v.getWidth()),maxY=Math.max(0,rootFrame.getHeight()-v.getHeight());
+                v.setX(Math.max(0,Math.min(maxX,nx)));v.setY(Math.max(0,Math.min(maxY,ny)));return true;
+            }
+            return event.getAction()==android.view.MotionEvent.ACTION_UP||event.getAction()==android.view.MotionEvent.ACTION_CANCEL;
+        });
     }
     private void emptyState(String title,String subtitle){
         LinearLayout box=vertical();box.setGravity(Gravity.CENTER);box.setPadding(dp(14),dp(22),dp(14),dp(22));box.setBackground(rounded(Color.rgb(255,255,255),Color.rgb(246,223,239),20));
