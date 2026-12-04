@@ -235,10 +235,14 @@ public class MainActivity extends Activity implements BluetoothTransport.Listene
     private void configureWifi(long id,String title){EditText e=edit(db.getPeerIp(id),"IP گوشی مقصد");new AlertDialog.Builder(this).setTitle("اتصال Wi‑Fi").setMessage("هر دو گوشی باید به یک شبکهٔ Wi‑Fi یا نقطهٔ اتصال وصل باشند. اینترنت لازم نیست.").setView(e).setNegativeButton("لغو",null).setPositiveButton("ذخیره",(d,w)->{String ip=e.getText().toString().trim();if(ip.isEmpty()){toast("IP را وارد کن");return;}db.setPeerIp(id,ip);db.setPeerAlias(id,title);openChat(id,title);}).show();}
     private void configureBluetooth(long id,String title){if(Build.VERSION.SDK_INT>=31&&checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT)!=PackageManager.PERMISSION_GRANTED){requestPermissions(new String[]{Manifest.permission.BLUETOOTH_CONNECT},REQ_BT);return;}try{BluetoothAdapter a=BluetoothAdapter.getDefaultAdapter();if(a==null||!a.isEnabled()){toast("بلوتوث را روشن کن");return;}Set<BluetoothDevice> paired=a.getBondedDevices();ArrayList<BluetoothDevice> list=new ArrayList<>(paired);String[] names=new String[list.size()];for(int i=0;i<list.size();i++)names[i]=list.get(i).getName();new AlertDialog.Builder(this).setTitle("انتخاب گوشی بلوتوث").setItems(names,(d,w)->{db.setPeerBluetooth(id,list.get(w).getAddress());db.setPeerIp(id,"");openChat(id,title);}).show();}catch(Exception e){toast("دسترسی بلوتوث ناموفق بود");}}
     private void sendMessage(long id,String title,String body){
-        db.addMessage(id,body,true,null);String ip=db.getPeerIp(id),mac=db.getPeerBluetooth(id);
-        if(!ip.isEmpty()){db.enqueueOutgoing(id,ip,db.getPeerAlias(id).isEmpty()?title:db.getPeerAlias(id),db.getSetting("display_name","NEKROS"),body,null,null);OutboxWorker.schedule(this);openChat(id,title);return;}
+        String ip=db.getPeerIp(id),mac=db.getPeerBluetooth(id);
+        if(!ip.isEmpty()){
+            db.addMessage(id,body,true,null);
+            db.enqueueOutgoing(id,ip,db.getPeerAlias(id).isEmpty()?title:db.getPeerAlias(id),db.getSetting("display_name","NEKROS"),body,null,null);
+            OutboxWorker.schedule(this);openChat(id,title);return;
+        }
         if(!mac.isEmpty()){db.addMessage(id,body,true,null);sendBluetoothMessage(id,title,mac,body);return;}
-        openChat(id,title);new AlertDialog.Builder(this).setTitle("روش اتصال").setItems(new String[]{"تنظیم Wi‑Fi","انتخاب Bluetooth","جست‌وجوی گوشی نزدیک"},(d,w)->{if(w==0)configureWifi(id,title);else if(w==1)configureBluetooth(id,title);else connectNearby();}).show();
+        new AlertDialog.Builder(this).setTitle("روش اتصال").setItems(new String[]{"تنظیم Wi‑Fi","انتخاب Bluetooth","جست‌وجوی گوشی نزدیک"},(d,w)->{if(w==0)configureWifi(id,title);else if(w==1)configureBluetooth(id,title);else connectNearby();}).show();
     }
     private void sendBluetoothMessage(long id,String title,String mac,String body){
         try{if(Build.VERSION.SDK_INT>=31&&checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT)!=PackageManager.PERMISSION_GRANTED){requestPermissions(new String[]{Manifest.permission.BLUETOOTH_CONNECT},REQ_BT);return;}
