@@ -70,28 +70,37 @@ public class MainActivity extends Activity implements BluetoothTransport.Listene
         addFloatingMascot();
     }
     private void addFloatingMascot(){
-        try {
-            Bitmap bitmap=BitmapFactory.decodeResource(getResources(),R.drawable.all_share_mascot);
-            if(bitmap==null)return;
-            ImageView mascot=new ImageView(this);
-            mascot.setImageBitmap(bitmap);
-            mascot.setScaleType(ImageView.ScaleType.FIT_CENTER);
-            mascot.setContentDescription("شخصیت شناور");
-            mascot.setBackgroundColor(Color.TRANSPARENT);
-            mascot.setElevation(dp(12));
-            FrameLayout.LayoutParams params=new FrameLayout.LayoutParams(dp(64),dp(104),Gravity.RIGHT|Gravity.CENTER_VERTICAL);
-            params.rightMargin=dp(3);
-            root.addView(mascot,params);
-            mascot.setOnTouchListener(new View.OnTouchListener(){
-                float downX,downY,startX,startY;
-                @Override public boolean onTouch(View v,MotionEvent e){
-                    FrameLayout.LayoutParams p=(FrameLayout.LayoutParams)v.getLayoutParams();
-                    if(e.getAction()==MotionEvent.ACTION_DOWN){downX=e.getRawX();downY=e.getRawY();startX=v.getX();startY=v.getY();return true;}
-                    if(e.getAction()==MotionEvent.ACTION_MOVE){p.gravity=Gravity.TOP|Gravity.LEFT;p.leftMargin=Math.max(0,Math.min(root.getWidth()-v.getWidth(),(int)(startX+e.getRawX()-downX)));p.topMargin=Math.max(0,Math.min(root.getHeight()-v.getHeight(),(int)(startY+e.getRawY()-downY)));v.setLayoutParams(p);return true;}
-                    return e.getAction()==MotionEvent.ACTION_UP||e.getAction()==MotionEvent.ACTION_CANCEL;
+        Bitmap bitmap=BitmapFactory.decodeResource(getResources(),R.drawable.all_share_mascot);
+        if(bitmap==null){android.util.Log.e("ALL_SHARE","Mascot drawable missing");return;}
+        ImageView mascot=new ImageView(this);
+        mascot.setImageBitmap(bitmap);
+        mascot.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        mascot.setContentDescription("شخصیت شناور");
+        mascot.setBackgroundColor(Color.TRANSPARENT);
+        mascot.setElevation(dp(10));
+        FrameLayout.LayoutParams params=new FrameLayout.LayoutParams(dp(50),dp(75),Gravity.RIGHT|Gravity.CENTER_VERTICAL);
+        params.rightMargin=dp(5);
+        root.addView(mascot,params);
+        mascot.setOnTouchListener(new View.OnTouchListener(){
+            private float downX,downY;
+            private int originLeft,originTop;
+            @Override public boolean onTouch(View view,MotionEvent event){
+                if(event.getAction()==MotionEvent.ACTION_DOWN){
+                    downX=event.getRawX();downY=event.getRawY();
+                    originLeft=view.getLeft();originTop=view.getTop();
+                    return true;
                 }
-            });
-        }catch(Exception e){android.util.Log.e("ALL_SHARE","Mascot could not be displayed",e);}
+                if(event.getAction()==MotionEvent.ACTION_MOVE){
+                    FrameLayout.LayoutParams lp=(FrameLayout.LayoutParams)view.getLayoutParams();
+                    lp.gravity=Gravity.TOP|Gravity.LEFT;
+                    lp.leftMargin=Math.max(0,Math.min(root.getWidth()-view.getWidth(),originLeft+(int)(event.getRawX()-downX)));
+                    lp.topMargin=Math.max(0,Math.min(root.getHeight()-view.getHeight(),originTop+(int)(event.getRawY()-downY)));
+                    view.setLayoutParams(lp);
+                    return true;
+                }
+                return event.getAction()==MotionEvent.ACTION_UP||event.getAction()==MotionEvent.ACTION_CANCEL;
+            }
+        });
     }
     private TextView button(String value,Runnable r){TextView t=text(value,14,white,true);t.setGravity(Gravity.CENTER);t.setPadding(dp(12),dp(12),dp(12),dp(12));t.setBackground(shape(Color.rgb(75,43,127),Color.rgb(135,91,212),18));t.setElevation(dp(3));t.setOnClickListener(v->r.run());return t;}
     private void heading(String s){TextView t=text(s,17,white,true);LinearLayout.LayoutParams p=lp(-1,-2);p.topMargin=dp(18);p.bottomMargin=dp(10);body.addView(t,p);}
