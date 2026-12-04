@@ -38,7 +38,7 @@ public class MainActivity extends Activity implements BluetoothTransport.Listene
     private void toast(String s){Toast.makeText(this,s,Toast.LENGTH_SHORT).show();}
     @Override public void onCreate(Bundle b){
         super.onCreate(b);db=new LocalStore(this);
-        if(db.getSetting("display_name","").equals("کاربر NEKROS"))db.setSetting("display_name","ALL SHARE");
+        if(db.getSetting("display_name","").equals("کاربر NEKROS")||db.getSetting("display_name","").equals("NEKROS"))db.setSetting("display_name","ALL SHARE");
         getWindow().setStatusBarColor(Color.rgb(22,10,49));getWindow().setNavigationBarColor(Color.rgb(22,10,49));
         getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
         bluetooth=new BluetoothTransport(new File(getFilesDir(),"received"),this);
@@ -62,7 +62,7 @@ public class MainActivity extends Activity implements BluetoothTransport.Listene
         if(!title.equals("ALL SHARE")){TextView back=text("‹",36,white,true);back.setGravity(Gravity.CENTER);bar.addView(back,lp(dp(42),dp(46)));back.setOnClickListener(v->{if(isChat)home();else home();});}
         ImageView icon=new ImageView(this);icon.setImageResource(R.drawable.all_share_icon);icon.setScaleType(ImageView.ScaleType.CENTER_CROP);icon.setBackground(shape(Color.WHITE,Color.rgb(155,111,255),14));icon.setClipToOutline(true);bar.addView(icon,lp(dp(42),dp(42)));
         LinearLayout brand=vertical();brand.setPadding(dp(10),0,0,0);brand.addView(text(title.equals("ALL SHARE")?"ALL SHARE":title,17,white,true));brand.addView(text(title.equals("ALL SHARE")?"PRIVATE • OFFLINE MESSENGER":"END-TO-END LOCAL CHAT",9,muted,true));bar.addView(brand,new LinearLayout.LayoutParams(0,-2,1));
-        if(title.equals("ALL SHARE")){ImageView profile=new ImageView(this);profile.setImageResource(android.R.drawable.sym_def_app_icon);String p=db.getSetting("profile_photo_path","");if(!p.isEmpty()&&new File(p).exists())profile.setImageURI(Uri.fromFile(new File(p)));profile.setScaleType(ImageView.ScaleType.CENTER_CROP);profile.setBackground(shape(Color.WHITE,Color.rgb(155,111,255),30));profile.setClipToOutline(true);bar.addView(profile,lp(dp(42),dp(42)));profile.setOnClickListener(v->profile());}
+        if(!isChat){ImageView profile=new ImageView(this);profile.setImageResource(android.R.drawable.sym_def_app_icon);String p=db.getSetting("profile_photo_path","");if(!p.isEmpty()&&new File(p).exists())profile.setImageURI(Uri.fromFile(new File(p)));profile.setScaleType(ImageView.ScaleType.CENTER_CROP);profile.setBackground(shape(Color.WHITE,Color.rgb(155,111,255),30));profile.setClipToOutline(true);bar.addView(profile,lp(dp(42),dp(42)));profile.setOnClickListener(v->profile());}
         else {TextView menu=text("⋮",28,white,true);menu.setGravity(Gravity.CENTER);bar.addView(menu,lp(dp(40),dp(42)));menu.setOnClickListener(v->chatMenu(activeChat,activeTitle));}
         page.addView(bar,lp(-1,dp(52)));
         body=vertical();ScrollView scroll=new ScrollView(this);scroll.setFillViewport(true);scroll.setClipToPadding(false);scroll.addView(body);page.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
