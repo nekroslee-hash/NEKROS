@@ -1,5 +1,5 @@
 name: yalda_truth_dare
-description: Offline Persian Yalda truth or dare game.
+description: Offline Persian Yalda truth or dare game for Android.
 publish_to: 'none'
 version: 1.0.0+1
 environment:
