@@ -1,0 +1,40 @@
+name: Build Yalda Android APK
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "mobile/**"
+      - ".github/workflows/android-apk.yml"
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Create Android project
+        run: |
+          flutter create --platforms=android --org com.yalda --project-name yalda_truth_dare /tmp/yalda
+          cp mobile/pubspec.yaml /tmp/yalda/pubspec.yaml
+          rm -rf /tmp/yalda/lib
+          cp -r mobile/lib /tmp/yalda/lib
+      - name: Install dependencies
+        working-directory: /tmp/yalda
+        run: flutter pub get
+      - name: Build APK
+        working-directory: /tmp/yalda
+        run: flutter build apk --release
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Yalda-Truth-or-Dare-APK
+          path: /tmp/yalda/build/app/outputs/flutter-apk/app-release.apk
+          if-no-files-found: error
+          retention-days: 14
