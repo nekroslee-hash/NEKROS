@@ -671,8 +671,12 @@ class _GamePageState extends State<GamePage> {
     final used = isTruth ? usedTruth : usedDare;
     final total = isTruth ? truthCards.length : dareCards.length;
     if (used.length >= total) { _message('همه کارت‌های این بخش استفاده شده‌اند. بازی را از نو شروع کن.'); return; }
-    int index;
-    do { index = random.nextInt(total); } while (used.contains(index));
+    final categoryIndex = category == 'دوستانه' ? 0 : category == 'خنده‌دار' ? 1 : 2;
+    final candidates = List<int>.generate(total, (i) => i)
+        .where((i) => !used.contains(i) && (category == 'همه' || i % 3 == categoryIndex))
+        .toList();
+    if (candidates.isEmpty) { _message('کارت تازه‌ای در این دسته‌بندی باقی نمانده است. دسته دیگری را انتخاب کن یا بازی را از نو شروع کن.'); return; }
+    final index = candidates[random.nextInt(candidates.length)];
     final player = players[random.nextInt(players.length)];
     setState(() { used.add(index); currentPlayer=player; card=(isTruth?truthCards:dareCards)[index]; kind=selected; });
     _save();
